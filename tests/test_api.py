@@ -1,13 +1,16 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from covershift import sms
+from covershift import db, sms
 from covershift.api import create_app
 from covershift.config import ConfigError, Settings
+from tests.conftest import PG
 
 
 def demo_client(tmp_path, **kw):
-    return TestClient(create_app(Settings(data_dir=tmp_path, **kw)))
+    if PG:
+        db.drop_all(PG)
+    return TestClient(create_app(Settings(data_dir=tmp_path, database_url=PG, **kw)))
 
 
 def afternoon_shift(client):

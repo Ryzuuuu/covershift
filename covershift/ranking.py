@@ -50,11 +50,13 @@ def rank(conn, shift_id: int, exclude: set[int] | None = None, k: int = 15) -> l
         """SELECT DISTINCT caregiver_id FROM shifts WHERE status IN ('assigned', 'filled')
            AND caregiver_id IS NOT NULL AND start < ? AND "end" > ?""",
         (end.isoformat(), start.isoformat()))}
-    hours = {r["caregiver_id"]: r["h"] for r in conn.execute(
-        """SELECT caregiver_id, SUM((julianday("end") - julianday(start)) * 24) AS h FROM shifts
-           WHERE status IN ('assigned', 'filled') AND caregiver_id IS NOT NULL AND start >= ? AND start < ?
-           GROUP BY caregiver_id""",
-        (wk_start.isoformat(), wk_end.isoformat()))}
+    hours: dict[int, float] = {}
+    for r in conn.execute(
+            """SELECT caregiver_id, start, "end" FROM shifts WHERE status IN ('assigned', 'filled')
+               AND caregiver_id IS NOT NULL AND start >= ? AND start < ?""",
+            (wk_start.isoformat(), wk_end.isoformat())):
+        span = datetime.fromisoformat(r["end"]) - datetime.fromisoformat(r["start"])
+        hours[r["caregiver_id"]] = hours.get(r["caregiver_id"], 0.0) + span.total_seconds() / 3600
 
     scored: list[Candidate] = []
     for cg in conn.execute("SELECT * FROM caregivers WHERE opted_out = 0"):

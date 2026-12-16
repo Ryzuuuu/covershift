@@ -65,7 +65,9 @@ def create_app(settings: Settings | None = None, channel: sms.Channel | None = N
     config.setup_logging(cfg.log_level)
     data = cfg.data_dir
     data.mkdir(parents=True, exist_ok=True)
-    agency_db, checkpoints = data / "agency.db", data / "checkpoints.db"
+    # Postgres (e.g. Neon) when DATABASE_URL is set, so data survives restarts; SQLite files otherwise.
+    agency_db: str | Path = cfg.database_url or data / "agency.db"
+    checkpoints = data / "checkpoints.db"
 
     def make_channel() -> sms.Channel:
         if channel is not None:
@@ -75,11 +77,13 @@ def create_app(settings: Settings | None = None, channel: sms.Channel | None = N
         return sms.SimulatorChannel()
 
     def start_service(fresh: bool) -> CoverShift:
-        if fresh:
+        if fresh and db.is_postgres(agency_db):
+            db.drop_all(str(agency_db))
+        elif fresh:
             for f in data.glob("*.db*"):
                 f.unlink()
-        if cfg.demo and not agency_db.exists():
-            with closing(db.connect(agency_db)) as c:
+        with closing(db.connect(agency_db)) as c:
+            if cfg.demo and db.is_empty(c):
                 seed.seed(c)
         return CoverShift(agency_db, checkpoints, make_channel(), cfg.agency)
 
@@ -95,7 +99,14 @@ def create_app(settings: Settings | None = None, channel: sms.Channel | None = N
     app = FastAPI(title="CoverShift", version="1.1", lifespan=lifespan,
                   docs_url="/docs" if cfg.demo else None, redoc_url=None, openapi_url="/openapi.json" if cfg.demo else None)
     app.state.svc = start_service(fresh=False)
-    app.state.clock = seed.DEMO_NOW
+
+    def saved_clock() -> datetime:
+        """With a persistent database, carry the demo clock on from the last saved event after a restart."""
+        with closing(db.connect(agency_db)) as c:
+            last = c.execute("SELECT MAX(at) AS at FROM messages").fetchone()["at"]
+        return max(seed.DEMO_NOW, datetime.fromisoformat(last)) if last else seed.DEMO_NOW
+
+    app.state.clock = saved_clock()
 
     def now() -> datetime:
         return app.state.clock if cfg.demo else cfg.local_now()

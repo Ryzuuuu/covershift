@@ -9,6 +9,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.types import Command
 
@@ -41,16 +42,28 @@ class CoverShift:
         self.agency_name = agency_name
         with closing(self._conn()) as c:
             db.init(c)
-        cp_path = checkpoint_path or Path(self.db_path).with_suffix(".checkpoints.db")
-        self._cp = sqlite3.connect(str(cp_path), check_same_thread=False)
-        self.graph = agent.build(agent.Deps(self.db_path, self.channel, policy or agent.Policy()), SqliteSaver(self._cp))
+        self._cp: sqlite3.Connection | None = None
+        if db.is_postgres(self.db_path):
+            # The agent's saved state lives in the same Postgres database, so a restart loses nothing.
+            from langgraph.checkpoint.postgres import PostgresSaver
+            from psycopg.rows import dict_row
+
+            pg_saver = PostgresSaver(db.pool(self.db_path, row_factory=dict_row))
+            pg_saver.setup()  # creates the checkpoint tables on first run
+            saver: BaseCheckpointSaver = pg_saver
+        else:
+            cp_path = checkpoint_path or Path(self.db_path).with_suffix(".checkpoints.db")
+            self._cp = sqlite3.connect(str(cp_path), check_same_thread=False)
+            saver = SqliteSaver(self._cp)
+        self.graph = agent.build(agent.Deps(self.db_path, self.channel, policy or agent.Policy()), saver)
         # One process handles events one at a time. Re-entrant, because UNDO starts a new callout
         # from inside an inbound message. Bookings stay safe across processes anyway, because
         # claim_shift is serialised by the database.
         self._lock = threading.RLock()
 
     def close(self) -> None:
-        self._cp.close()
+        if self._cp is not None:
+            self._cp.close()
 
     def _conn(self) -> sqlite3.Connection:
         return db.connect(self.db_path)
@@ -96,10 +109,10 @@ class CoverShift:
                 deadline = max(now + timedelta(minutes=10),
                                min(now + timedelta(minutes=CALLOUT_MINUTES), start - timedelta(minutes=LEAD_MINUTES)))
                 cur = c.execute(
-                    "INSERT INTO callouts (shift_id, cancelled_by, reason, status, created_at) VALUES (?, ?, ?, 'active', ?)",
+                    "INSERT INTO callouts (shift_id, cancelled_by, reason, status, created_at) VALUES (?, ?, ?, 'active', ?) RETURNING id",
                     (shift_id, row["caregiver_id"], reason, now.isoformat()),
                 )
-                callout_id = int(cur.lastrowid or 0)
+                callout_id = int(cur.fetchone()["id"])
                 if reason and reason_is_text and row["caregiver_id"]:
                     db.log_message(c, callout_id, row["caregiver_id"], "in", reason, now, "callout")
             log(logger, logging.INFO, "callout started", callout_id=callout_id, shift_id=shift_id)

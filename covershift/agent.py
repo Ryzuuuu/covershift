@@ -114,7 +114,7 @@ def build(deps: Deps, checkpointer) -> Any:
             body = (f"Hi {first}, an open shift: {info['client']} in {info['area']}, {when}, "
                     f"{_fmt(info['window'][0])} to {_fmt(info['window'][1])}. Can you take it? Reply YES or NO, "
                     f"or tell me the hours you can do.")
-            c.execute("INSERT OR IGNORE INTO outreach VALUES (?, ?)", (state["callout_id"], cand["id"]))
+            c.execute("INSERT INTO outreach VALUES (?, ?) ON CONFLICT DO NOTHING", (state["callout_id"], cand["id"]))
             say(c, state, cand["id"], cand["phone"], body)
             contacted[str(cand["id"])] = {"name": cand["name"], "phone": cand["phone"], "status": "pending", "wave": state["wave"] + 1}
         c.close()

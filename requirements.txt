@@ -6,3 +6,6 @@ pydantic==2.13.4
 httpx==0.28.1
 python-multipart==0.0.20
 tzdata==2025.2
+psycopg[binary]==3.3.10
+psycopg-pool==3.3.4
+langgraph-checkpoint-postgres==3.3.0
