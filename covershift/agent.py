@@ -64,7 +64,7 @@ def _hours(dt: datetime) -> float:
 def _fmt(h: float) -> str:
     hour, minute = int(h), int(round((h % 1) * 60))
     suffix = "am" if hour < 12 else "pm"
-    return f"{(hour - 1) % 12 + 1}{':%02d' % minute if minute else ''}{suffix}"
+    return f"{(hour - 1) % 12 + 1}{f':{minute:02d}' if minute else ''}{suffix}"
 
 
 def _shift_info(conn, shift_id: int) -> dict:
@@ -87,7 +87,8 @@ def build(deps: Deps, checkpointer) -> Any:
 
     def rank_node(state: CalloutState) -> dict:
         c = conn()
-        exclude = {state["cancelled_by"]} if state.get("cancelled_by") else set()
+        cancelled_by = state.get("cancelled_by")
+        exclude = {cancelled_by} if cancelled_by is not None else set()
         pool = ranking.rank(c, state["shift_id"], exclude=exclude, k=POOL_SIZE)
         ranked = [{"id": x.caregiver_id, "name": x.name, "phone": x.phone, "score": x.score, "reasons": x.reasons} for x in pool]
         c.close()
@@ -166,6 +167,7 @@ def build(deps: Deps, checkpointer) -> Any:
                 say(c, state, int(cid), person["phone"], f"No problem, {first}. Thanks for letting me know.")
             elif reply.intent == "partial":
                 person["status"] = "partial"
+                assert reply.window is not None  # the parser always sets a window for a partial reply
                 lo, hi = reply.window
                 partials = [p for p in partials if p["id"] != int(cid)] + [{"id": int(cid), "name": person["name"], "start": lo, "end": hi}]
                 say(c, state, int(cid), person["phone"],

@@ -100,9 +100,9 @@ def parse(text: str, shift: tuple[float, float] = (14.0, 18.0)) -> Reply:
 
     declines = _has(t, DECLINE)
     accepts = _has(t, ACCEPT)
-    if m := next((re.search(p, t) for p in CONDITION if re.search(p, t)), None):
-        if not declines or accepts:
-            return Reply("conditional", condition=m.group(0))
+    m = next((re.search(p, t) for p in CONDITION if re.search(p, t)), None)
+    if m and (not declines or accepts):
+        return Reply("conditional", condition=m.group(0))
     if declines and not (accepts and re.search(r"\b(no problem|no worries)\b", t)):
         return Reply("decline")
     if _has(t, QUESTION_WORDS) and ("?" in t or re.match(r"(what|where|how|who|which|when|is|does|do|donde)\b", t)):

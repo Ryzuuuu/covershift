@@ -1,0 +1,23 @@
+[project]
+name = "covershift"
+version = "1.1.0"
+description = "An agent that refills a home care shift when a caregiver cancels"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 160
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM"]
+ignore = ["S101", "S311", "S608", "B008"]  # test asserts, seeded random for fake data, SQL from "?" placeholders only, FastAPI Depends idiom
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S105", "S106"]
+
+[tool.mypy]
+python_version = "3.11"
+packages = ["covershift"]
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_unused_ignores = true

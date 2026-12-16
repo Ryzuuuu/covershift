@@ -1,6 +1,5 @@
 from datetime import timedelta
 
-from covershift import db
 from covershift.seed import DEMO_NOW
 from covershift.service import CoverShift
 
