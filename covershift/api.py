@@ -2,13 +2,16 @@
 
 Demo:        uvicorn covershift.api:app            (seeded agency, simulated clock and phones)
 Production:  COVERSHIFT_MODE=production ... uvicorn covershift.api:app --workers 1
-See covershift/settings.py for every setting. Run a single worker: callouts are
+See covershift/config.py for every setting. Run a single worker: callouts are
 advanced by one in-process clock and one lock per process.
 """
 from __future__ import annotations
 
 import asyncio
+import base64
+import hashlib
 import logging
+import re
 import secrets
 import time
 import uuid
@@ -19,18 +22,28 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse
+from fastapi.responses import HTMLResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
-from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import db, logs, seed, twilio_sig
-from .channel import Channel, SimulatorChannel, TwilioChannel
-from .logs import log
+from . import config, db, seed, sms
+from .config import Settings, log
 from .service import CoverShift, ShiftNotCancellable
-from .settings import Settings
 
-STATIC = Path(__file__).parent / "static"
+BOARD = (Path(__file__).parent / "board.html").read_text(encoding="utf-8")
+
+
+def _sha256(text: str) -> str:
+    return "'sha256-" + base64.b64encode(hashlib.sha256(text.encode()).digest()).decode() + "'"
+
+
+# The board is one file with inline CSS and JS. Instead of loosening the policy with
+# 'unsafe-inline', allow exactly those two blocks by hash, computed once at startup.
+BOARD_CSP = "; ".join([
+    "default-src 'none'", "connect-src 'self'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'",
+    "script-src " + " ".join(_sha256(x) for x in re.findall(r"<script>(.*?)</script>", BOARD, re.S)),
+    "style-src " + " ".join(_sha256(x) for x in re.findall(r"<style>(.*?)</style>", BOARD, re.S)),
+])
 logger = logging.getLogger("covershift.api")
 
 
@@ -47,19 +60,19 @@ class ClockIn(BaseModel):
     minutes: int = Field(ge=1, le=240)
 
 
-def create_app(settings: Settings | None = None, channel: Channel | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, channel: sms.Channel | None = None) -> FastAPI:
     cfg = settings or Settings.from_env()
-    logs.setup(cfg.log_level)
+    config.setup_logging(cfg.log_level)
     data = cfg.data_dir
     data.mkdir(parents=True, exist_ok=True)
     agency_db, checkpoints = data / "agency.db", data / "checkpoints.db"
 
-    def make_channel() -> Channel:
+    def make_channel() -> sms.Channel:
         if channel is not None:
             return channel
         if cfg.twilio_sid and cfg.twilio_token and cfg.twilio_from:
-            return TwilioChannel(cfg.twilio_sid, cfg.twilio_token, cfg.twilio_from)
-        return SimulatorChannel()
+            return sms.TwilioChannel(cfg.twilio_sid, cfg.twilio_token, cfg.twilio_from)
+        return sms.SimulatorChannel()
 
     def start_service(fresh: bool) -> CoverShift:
         if fresh:
@@ -107,21 +120,19 @@ def create_app(settings: Settings | None = None, channel: Channel | None = None)
     @app.middleware("http")
     async def request_context(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
         rid = request.headers.get("x-request-id") or uuid.uuid4().hex[:12]
-        logs.request_id.set(rid)
+        config.request_id.set(rid)
         started = time.perf_counter()
         response = await call_next(request)
         response.headers["X-Request-ID"] = rid
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "no-referrer"
-        if request.url.path == "/" or request.url.path.startswith("/static"):
-            response.headers["Content-Security-Policy"] = "default-src 'self'; frame-ancestors 'none'"
+        if request.url.path == "/":
+            response.headers["Content-Security-Policy"] = BOARD_CSP
         if request.url.path not in ("/healthz", "/readyz"):
             log(logger, logging.INFO, "request", method=request.method, path=request.url.path,
                 status=response.status_code, ms=round((time.perf_counter() - started) * 1000, 1))
         return response
-
-    app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
     @app.get("/healthz", include_in_schema=False)
     def healthz() -> dict:
@@ -134,8 +145,8 @@ def create_app(settings: Settings | None = None, channel: Channel | None = None)
         return {"ok": True}
 
     @app.get("/", include_in_schema=False, dependencies=[Depends(coordinator)])
-    def index() -> FileResponse:
-        return FileResponse(STATIC / "index.html")
+    def index() -> HTMLResponse:
+        return HTMLResponse(BOARD)
 
     @app.get("/api/state", dependencies=[Depends(coordinator)])
     def state() -> dict:
@@ -149,7 +160,7 @@ def create_app(settings: Settings | None = None, channel: Channel | None = None)
                    FROM shifts s JOIN clients cl ON cl.id = s.client_id LEFT JOIN caregivers cg ON cg.id = s.caregiver_id
                    WHERE s.start >= ? AND s.start < ? ORDER BY s.start, cl.name""", (t.isoformat(), until.isoformat()))]
             callouts = [dict(r) for r in c.execute(
-                """SELECT k.id, k.shift_id, k.status, k.summary, k.created_at, cl.name AS client, s.start
+                """SELECT k.id, k.shift_id, k.status, k.summary, k.created_at, k.resolved_at, cl.name AS client, cl.area, s.start, s."end"
                    FROM callouts k JOIN shifts s ON s.id = k.shift_id JOIN clients cl ON cl.id = s.client_id
                    WHERE k.status = 'active' OR k.created_at >= ? ORDER BY k.id DESC LIMIT 50""",
                 ((t - timedelta(days=1)).isoformat(),))]
@@ -163,8 +174,10 @@ def create_app(settings: Settings | None = None, channel: Channel | None = None)
             k["messages"] = [m for m in messages if m["callout_id"] == k["id"]]
             snap = app.state.svc.snapshot(k["id"])
             contacted = snap.get("contacted", {})
+            k["deadline"], k["wave"] = snap.get("deadline"), snap.get("wave", 0)
             k["candidates"] = [{"name": x["name"], "phone": x["phone"], "reasons": x["reasons"],
-                                "status": contacted.get(str(x["id"]), {}).get("status", "queued")}
+                                "status": contacted.get(str(x["id"]), {}).get("status", "queued"),
+                                "wave": contacted.get(str(x["id"]), {}).get("wave")}
                                for x in snap.get("ranked", [])]
         return {"now": t.isoformat(), "demo": cfg.demo, "shifts": shifts, "callouts": callouts}
 
@@ -183,7 +196,7 @@ def create_app(settings: Settings | None = None, channel: Channel | None = None)
         form = {k: str(v) for k, v in (await request.form()).items()}
         if cfg.twilio_token:
             url = f"{cfg.public_url}{request.url.path}" if cfg.public_url else str(request.url)
-            if not twilio_sig.is_valid(cfg.twilio_token, url, form, request.headers.get("X-Twilio-Signature")):
+            if not sms.is_valid(cfg.twilio_token, url, form, request.headers.get("X-Twilio-Signature")):
                 log(logger, logging.WARNING, "rejected unsigned twilio webhook")
                 raise HTTPException(403, "invalid signature")
         if not form.get("From") or "Body" not in form:
@@ -194,7 +207,7 @@ def create_app(settings: Settings | None = None, channel: Channel | None = None)
 
     if cfg.demo:
         @app.post("/api/sms", dependencies=[Depends(coordinator)])
-        def sms(body: SmsIn) -> dict:
+        def demo_sms(body: SmsIn) -> dict:
             app.state.clock += timedelta(seconds=30)
             return {"result": app.state.svc.inbound(body.phone, body.text, now())}
 

@@ -2,39 +2,54 @@
 
 **An agent that fills a home care shift when a caregiver cancels.**
 
-It is 10pm on a Friday. A caregiver texts that she can't make tomorrow's 2pm visit with Mr. Alvarez. Someone at the agency now has to work through a phone list in the dark, and if nobody is found, an older client goes without care and the agency loses the visit.
+It is 10pm on a Friday. A caregiver texts that she can't make tomorrow's 2pm visit with Mr. Alvarez. Someone at the agency now has to work through a phone list in the dark, and if nobody is found, an older client goes without care.
 
-CoverShift does that phone list for the agency. It ranks who can replace her, texts the best five, reads their replies, books the first real yes, and hands the case to a human coordinator with a ready plan when it can't finish on its own.
+CoverShift works that phone list. It ranks who can replace her, texts the best matches in small waves, reads their replies, books the first real yes, and hands the case to a coordinator with a ready plan when it can't finish on its own.
 
-![CoverShift demo: the agent board on the left, a caregiver's phone on the right](docs/demo.jpg)
+![The coordinator board mid-callout: two said no, one said "ok wait", two offered part of the shift, and the caregiver's phone on the right](docs/board.png)
 
-I built this to understand the shift coverage problem that home care agencies face. Every person, client and phone number in it is invented.
+Every person, client and phone number in it is invented.
 
 ## What it does
 
-1. **Ranks replacements.** Hard rules come first: the caregiver must have the skills the client needs, must not be busy then, must not be blocked by the client, and must not be pushed into overtime. A weighted score then ranks the rest by distance, how often they accept offers, hours already booked this week, whether the client prefers them, and language. Every pick comes with plain reasons, such as "0.6 km away, answers 91% of offers, 8h booked this week, trained in diabetes".
-2. **Texts in waves.** It texts the top five. If everyone declines, or ten minutes pass in silence, it texts the next five.
-3. **Reads messy replies.** "yes", "Si puedo", "only until 4", "yes but I need a ride", "where is it?" and "let me check" each get the right response. Questions are answered from the shift details, partial offers are recorded with their hours, and conditions go to a human.
-4. **Books exactly one person.** The first valid yes wins inside a database transaction. Everyone else still waiting is told the shift is covered, and a late yes gets a polite note.
-5. **Respects the phone line.** STOP opts a caregiver out for good (and counts as a no), START opts back in, HELP explains the keywords, and UNDO takes back a yes sent by mistake within 15 minutes, which reopens the shift and starts a fresh search without them.
-6. **Hands over to a human with a plan.** After 30 minutes, or sooner if nobody is left to ask, a coordinator gets a summary. If two partial offers fit together, the summary suggests the split, for example "Luis Reyes 2pm to 4pm, Fatima Ali 4pm to 6pm".
+1. **Ranks replacements.** Hard rules first: the right skills, free at that time, not blocked by the client, not pushed into overtime, not opted out. A weighted score then orders the rest by distance, how often they accept, hours already booked, client preference and language. Every pick comes with plain reasons a coordinator can check.
+2. **Texts in waves.** Five at a time. If they all decline, or ten minutes pass in silence, the next five.
+3. **Reads messy replies.** "yes", "Si puedo", "only until 4", "yes but I need a ride", "where is it?", "ok wait". Questions get answered, partial offers are kept with their hours, conditions go to a person, and stalling is never read as a yes.
+4. **Books exactly one person.** The first valid yes wins inside a database transaction. Everyone else is told the shift is covered.
+5. **Respects the phone line.** STOP opts out for good, START opts back in, HELP explains, and UNDO takes back a mistaken yes within 15 minutes.
+6. **Hands over with a plan.** At the deadline, or sooner if nobody is left, a coordinator gets a summary, including a split shift when partial offers fit together ("Marcus Hill 2pm to 4pm, Joseph Okafor 4pm to 6pm").
 
 ## Results
 
 | Check | Result |
 |---|---|
-| 20 caregivers reply YES at the same instant | exactly 1 booked, 19 told it's taken (`tests/test_booking.py`) |
-| Server restarts while the agent waits for replies | the next reply resumes the same callout from its checkpoint (`tests/test_agent.py`) |
-| Reply reading, dev set (99 replies, used while writing rules) | 100% intent accuracy, 0 false yes |
-| Reply reading, **holdout set (50 unseen replies)** | **90% intent accuracy, 1 false yes**, 6 of 6 partial time windows exact |
-| Forged Twilio webhook (wrong or missing signature) | rejected with 403, checked against Twilio's published example |
-| Twilio retries the same webhook | handled once, deduplicated by `MessageSid` |
-| SMS provider down | 3 retries with backoff, then the callout goes to a human instead of going silent |
-| Test suite | 47 tests, plus ruff and mypy, all in CI along with a build and start of the Docker image |
+| 20 caregivers reply YES at the same instant | exactly 1 booked, 19 told it's taken |
+| Server restarts while the agent waits for replies | the next reply resumes the same callout from its checkpoint |
+| Reply reading, first holdout (50 unseen replies) | 90%, **1 false yes** ("ok wait") |
+| Reply reading, second holdout (50 new replies, committed before the fix) | 92% and **2 false yes** before the fix, **0 false yes** after |
+| Forged Twilio webhook | rejected with 403, checked against Twilio's published example signature |
+| Tests | 48, plus ruff and mypy, all in CI with a Docker build and start |
 
-The holdout number is the honest one. Its five misses are listed by `python -m evals.run_eval`, including the one that matters most: "ok wait" was read as a yes. A false yes sends the wrong person, or nobody, to a vulnerable client, so every booking text ends with "Reply UNDO if that was a mistake", and [docs/DESIGN.md](docs/DESIGN.md) explains how I'd close that gap next.
+**How the false yes was fixed honestly.** The first holdout showed "ok wait" read as a yes. Once I had read its misses it was no longer unseen, so I wrote a second set of 50 replies and committed it ([12ba949](https://github.com/Ryzuuuu/covershift/commit/12ba949)) before touching the parser. It caught two more of the same kind, "Ok one sec" and "okay give me 5 min". The fix makes stall words beat "ok", and answers "ok wait, what time?" instead of booking it. The baseline number in that commit is the honest one; the after number is not, because I have now seen that set too.
 
-## Run the demo
+### Why waves of five: a simulation
+
+`python -m evals.simulate` runs the real agent on 200 simulated 10pm callouts per policy. Every policy sees the same callouts and the same caregivers behaving the same way, so the differences come from the policy, not luck.
+
+| Policy | Filled | Median minutes to fill | Slowest 10% | Texts per callout | Yes replies turned away |
+|---|---|---|---|---|---|
+| One at a time | 55% | 8.6 | 23.3 | 2.4 | 0.06 |
+| Waves of 3 | 67% | 4.5 | 18.6 | 3.7 | 0.26 |
+| **Waves of 5 (shipped)** | **68%** | **3.7** | **13.6** | **4.4** | **0.40** |
+| Text everyone eligible at once | 68% | 2.0 | 9.9 | 6.2 | 0.77 |
+
+Waves of five fill as many shifts as texting everyone, about 1.7 minutes slower, and turn away half as many people who said yes. Every turned-away yes teaches a caregiver that offers are a race, which is the behaviour this design protects.
+
+Two things the simulation taught me. One at a time is not just slow, it fills fewer shifts, because the deadline arrives first. And the ceiling is not the texting policy at all: on average only 6 of 30 caregivers pass the hard rules for a weekend shift, so the biggest gain would come from a bigger eligible pool, not cleverer texting.
+
+The caregiver model is an assumption, stated at the top of the file: a reply chance equal to their reliability, a 30% chance of yes late on a Friday, replies about 6 minutes after the text. With real logs I would fit those per caregiver and hour, and rerun it.
+
+## Run it
 
 ```bash
 python -m venv .venv
@@ -43,16 +58,58 @@ pip install -r requirements-dev.txt
 uvicorn covershift.api:app
 ```
 
-Open http://127.0.0.1:8000, click **Callout** on any afternoon visit, and reply as the caregivers on the phone at the right. **+10 min** moves the demo clock forward so you can watch timeouts and the coordinator handover without waiting.
+Open http://127.0.0.1:8000, press **Cancelled** on any afternoon visit, and answer as the caregivers on the phone at the right. **+10 min** moves the demo clock so you can watch waves, timeouts and the handover.
 
 ```bash
 pytest && ruff check . && mypy     # tests, lint, types
-python -m evals.run_eval          # reply reading accuracy, dev and holdout
+python -m evals.run_eval          # reply reading on every labelled set
+python -m evals.simulate          # texting policies compared, about 7 minutes
 ```
 
-## Run in production
+## How it works
 
-Production mode uses the real clock, sends real SMS through Twilio, never seeds fake data, and turns off the demo endpoints and the API docs. It refuses to start if anything below is missing.
+```
+cancel ──> rank ──> send_wave ──> wait ──> handle ──┬──> wait        more replies expected
+                        ^                           ├──> send_wave   wave declined or timed out
+                        └───────────────────────────┤
+                                                    ├──> escalate    deadline hit or nobody left
+                                                    └──> finish      someone booked
+```
+
+| File | Job |
+|---|---|
+| `covershift/ranking.py` | hard rules, weighted score, top k with `heapq`, and the greedy interval cover for split shifts |
+| `covershift/parser.py` | what a reply means, and the hours in a partial offer |
+| `covershift/db.py` | schema, and `claim_shift`, the race safe booking |
+| `covershift/agent.py` | the LangGraph callout agent and its texting policy |
+| `covershift/service.py` | routes cancellations, texts and clock ticks to the right callout |
+| `covershift/api.py` | HTTP API, coordinator login, Twilio webhook, health checks |
+| `covershift/sms.py` | Twilio sender with retries, webhook signature check, demo phone |
+| `covershift/config.py` | settings from the environment, checked at startup, and JSON logs |
+| `covershift/board.html` | the coordinator board, one hand written page with no dependencies |
+| `evals/` | 199 labelled replies in three sets, the scorer and the simulator |
+
+## Design decisions
+
+**Hard rules before scores.** Skills, availability, client blocks and the hours cap are filters, not weights. A great score must never send an untrained caregiver to a client who needs a Hoyer lift. The weights (distance 0.30, reliability 0.30, hours 0.15, preference 0.15, language 0.10) are hand picked; with real data I'd fit them on past offers against "accepted and showed up".
+
+**The database decides who gets the shift.** `claim_shift` runs `BEGIN IMMEDIATE`, re-reads the shift, checks for an overlapping booking, and updates only `WHERE status = 'open'`. SQLite lets one writer through at a time, so exactly one claim succeeds. On Postgres it becomes `SELECT ... FOR UPDATE` on the shift row.
+
+**A graph that can wait.** A callout lives up to 30 minutes and mostly waits. The `wait` node calls LangGraph's `interrupt()`, which saves the whole state and frees the thread. Each text or clock tick resumes it with `Command(resume=event)`. On resume LangGraph re-runs the interrupted node from the start, so `wait` does nothing before `interrupt()` and every side effect lives in nodes that finish first. That is why a restart never sends a text twice.
+
+**Rules for replies, measured on unseen data.** Most replies are short and predictable. Rules are instant, free, and fail in ways I can read. They are measured on holdout sets I don't tune on, and each fix gets a new holdout.
+
+**A wrong yes is the expensive mistake.** Reading "no" as unclear costs one extra text. Reading "wait" as yes sends the wrong person, or nobody, to an older client. So the parser leans towards asking again, every booking text offers UNDO, and conditions always go to a person.
+
+**UNDO, not CANCEL.** The first version told caregivers to reply CANCEL to take back a yes. CANCEL is one of the words US carriers and Twilio treat as an opt-out, so a caregiver using it would have silently stopped getting every future offer.
+
+**Fail towards a human.** If Twilio cannot send after three tries, or any step raises, the callout is marked for a coordinator with "please fill it by hand". A shift nobody is working on is the outcome this system exists to prevent.
+
+**A board built to be read at night.** One page, no framework, no outside fonts or scripts. Its inline CSS and JS are allowed by SHA-256 hash in the content security policy, computed when the server starts, so the policy never needs `unsafe-inline`. The board polls only while the tab is visible and skips re-rendering when nothing changed.
+
+## Production
+
+Production mode uses the real clock, real SMS through Twilio, never seeds data, and turns off the demo endpoints. It refuses to start if any setting is missing; they are all listed in `covershift/config.py`.
 
 ```bash
 docker build -t covershift .
@@ -65,45 +122,20 @@ docker run -d -p 8000:8000 -v covershift-data:/data \
   covershift
 ```
 
-Then point the Twilio number's incoming message webhook at `https://covershift.example.com/sms/twilio`. Every setting is listed in [covershift/settings.py](covershift/settings.py).
-
 | Concern | How it is handled |
 |---|---|
-| Who can see the board | HTTP Basic login on the board and every `/api` route. `/healthz` and `/readyz` stay open for the load balancer |
-| Fake texts | Twilio signature check on the webhook, constant time compare |
-| Webhook retries | `MessageSid` stored once, repeats ignored |
-| Carrier rules | STOP, START and HELP handled. Opted out caregivers are never ranked or texted |
-| Crashes and restarts | callout state is checkpointed after every step, so nothing is lost |
-| Agent errors | the callout is marked for a human with a note, never left hanging |
+| Who sees the board | password on the board and every `/api` route; `/healthz` and `/readyz` stay open for the load balancer |
+| Fake or repeated texts | Twilio signature check with a constant time compare; each `MessageSid` handled once |
+| Carrier rules | STOP, START and HELP; opted out caregivers are never ranked or texted |
+| Crashes and restarts | callout state checkpointed after every step |
 | Logs | one JSON line per event with a request id, no message bodies or phone numbers |
-| Browser | strict content security policy, no third party scripts or fonts, frame blocking |
 | Container | two stage image, non-root user, health check, data on a volume |
-| Scale | one worker per agency database. SQLite in WAL mode serialises bookings. Moving to Postgres means swapping `claim_shift` to `SELECT ... FOR UPDATE` and the checkpointer to `PostgresSaver` |
+| Scale | one worker per agency database. For more, Postgres with `FOR UPDATE` and `PostgresSaver`, plus a queue per callout |
 
-## How it works
+## What I'd build next
 
-```
-cancel ──> rank ──> send_wave ──> wait ──> handle ──┬──> wait        more replies expected
-                        ^                           ├──> send_wave   wave exhausted or timed out
-                        └───────────────────────────┤
-                                                    ├──> escalate    deadline hit or nobody left
-                                                    └──> finish      someone booked
-```
-
-The agent is a [LangGraph](https://github.com/langchain-ai/langgraph) state machine. The `wait` node calls `interrupt()`, so a callout can sit for an hour waiting for texts without holding a thread. Each SMS or clock tick resumes it with `Command(resume=event)`, and a SQLite checkpointer saves its state after every step.
-
-| File | Job |
-|---|---|
-| `covershift/ranking.py` | hard filters, weighted score, `heapq.nlargest` for the top k |
-| `covershift/parser.py` | rule based reply understanding, time window extraction |
-| `covershift/db.py` | schema and `claim_shift`, the race safe booking |
-| `covershift/cover.py` | greedy interval cover that stitches partial offers |
-| `covershift/agent.py` | the LangGraph callout agent |
-| `covershift/service.py` | routes cancellations, SMS and clock ticks to the right callout |
-| `covershift/api.py` | FastAPI app, login, Twilio webhook, health checks, production clock |
-| `covershift/settings.py` | every setting, validated at startup |
-| `covershift/twilio_sig.py` | webhook signature check |
-| `covershift/channel.py` | Twilio sender with retries, and the demo simulator |
-| `evals/` | 149 labelled replies and the scoring script |
-
-Design decisions, trade-offs and what I'd build next are in [docs/DESIGN.md](docs/DESIGN.md).
+1. **An LLM for the long tail, behind the rules.** Only replies the rules call unclear go to a model with a strict JSON schema. The model can never book: its "accept" becomes a yes or no question. Measure the false yes rate on a fresh holdout before and after.
+2. **Fit the simulation to real logs,** then tune wave size per hour of the week instead of one global number.
+3. **Grow the eligible pool,** the real ceiling the simulation found, for example by offering travel help to caregivers just outside the distance limit.
+4. **Quiet hours and fairness,** so the same reliable people don't get every 10pm text.
+5. **Real integrations** with the agency's scheduling system, keeping visit verification (EVV) in sync after a reassignment.

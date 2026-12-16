@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CoverShift</title>
+<style>
+:root {
+  --paper: #f6f4ef; --raised: #fffdf8; --ink: #1d1c19; --ink-2: #625e55; --ink-3: #98938a;
+  --rule: #e2ddd2; --signal: #b3461d; --good: #2c6a4c; --wait: #86661a;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #131311; --raised: #1b1a18; --ink: #ecebe5; --ink-2: #a39f95; --ink-3: #6e6a62;
+    --rule: #2b2a26; --signal: #e07a4f; --good: #7fbf9b; --wait: #d4b25f;
+  }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: var(--paper); }
+body { color: var(--ink); font: 14px/1.5 var(--sans); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 1px solid var(--ink); border-radius: 3px; padding: 4px 11px; }
+button:hover { background: var(--ink); color: var(--paper); }
+button:focus-visible, select:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.ghost { border-color: transparent; color: var(--ink-2); }
+.ghost:hover { background: none; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+/* masthead */
+.top { display: flex; align-items: baseline; gap: 18px; padding: 18px 28px 14px; border-bottom: 1px solid var(--ink); }
+.top h1 { font: 600 21px/1 var(--serif); letter-spacing: -.01em; }
+.top .clock { font: 13px var(--mono); color: var(--ink-2); }
+.top .grow { flex: 1; }
+.top .note { color: var(--signal); font-size: 13px; }
+.top .demo { font-size: 12px; color: var(--ink-3); }
+
+.page { display: grid; grid-template-columns: minmax(0, 1fr) 330px; max-width: 1180px; margin: 0 auto; }
+.page.solo { grid-template-columns: minmax(0, 1fr); }
+.main { padding: 26px 28px 60px; min-width: 0; }
+.label { font-size: 11px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-3); }
+
+/* the callout being worked */
+.callout { padding-bottom: 26px; margin-bottom: 26px; border-bottom: 1px solid var(--rule); }
+.callout .label { color: var(--signal); }
+.callout h2 { font: 400 30px/1.15 var(--serif); letter-spacing: -.015em; margin: 6px 0 2px; }
+.callout .when { color: var(--ink-2); }
+.callout .line { margin-top: 14px; font-size: 15px; }
+.callout .line b { font-weight: 600; }
+.callout.filled .label, .callout.calm .label { color: var(--good); }
+.callout.escalated .label { color: var(--signal); }
+.summary { margin-top: 12px; max-width: 62ch; padding-left: 12px; border-left: 2px solid var(--ink); }
+
+/* timeline: callout on the left, hand-off to a person on the right */
+.track { position: relative; height: 46px; margin: 22px 0 6px; }
+.track .bar { position: absolute; left: 0; right: 0; top: 14px; height: 1px; background: var(--ink-3); }
+.track .gone { position: absolute; left: 0; top: 13px; height: 3px; background: var(--ink); }
+.track .tick { position: absolute; top: 6px; width: 1px; height: 17px; background: var(--ink-3); }
+.track .tick span { position: absolute; top: 20px; left: 0; transform: translateX(-50%); white-space: nowrap; font: 11px var(--mono); color: var(--ink-3); }
+.track .tick.end { background: var(--signal); }
+.track .tick.end span { color: var(--signal); transform: translateX(-100%); }
+.track .tick.first span { transform: none; }
+.track .dot { position: absolute; top: 10px; width: 9px; height: 9px; margin-left: -4px; border-radius: 50%; background: var(--paper); border: 1.5px solid var(--ink-2); }
+.track .dot.accept { background: var(--good); border-color: var(--good); }
+.track .dot.decline { border-color: var(--ink-3); }
+.track .dot.partial, .track .dot.conditional { background: var(--wait); border-color: var(--wait); }
+
+/* ranked caregivers */
+.ladder { width: 100%; border-collapse: collapse; margin-top: 18px; }
+.ladder td { padding: 9px 12px 9px 0; border-top: 1px solid var(--rule); vertical-align: top; }
+.ladder tr:first-child td { border-top-color: var(--ink-3); }
+.ladder .n { width: 26px; color: var(--ink-3); font: 12px/1.9 var(--mono); }
+.ladder .who { width: 24%; }
+.ladder .who button { border: 0; padding: 0; font-weight: 600; text-align: left; }
+.ladder .who button:hover { background: none; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.ladder .why { display: block; color: var(--ink-2); font-size: 12.5px; }
+.ladder .st { text-align: right; white-space: nowrap; font-size: 13px; }
+.ladder .said { display: block; color: var(--ink-2); font: italic 13px var(--serif); white-space: normal; }
+.ladder tr.queued td { color: var(--ink-3); }
+.ladder tr.queued .who button, .ladder tr.queued .why { color: var(--ink-3); font-weight: 400; }
+.ladder tr.out .who button { color: var(--ink-2); font-weight: 400; }
+.st.booked { color: var(--good); font-weight: 600; }
+.st.declined, .st.released, .st.late, .st.opted_out { color: var(--ink-3); }
+.st.pending, .st.asked { color: var(--wait); }
+.st.partial, .st.conditional { color: var(--signal); }
+.more { margin-top: 8px; }
+
+/* earlier callouts */
+.past { list-style: none; margin: 10px 0 30px; }
+.past li { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 14px; padding: 8px 0; border-top: 1px solid var(--rule); }
+.past .k { color: var(--ink-2); }
+.past .k b { display: block; color: var(--ink); font-weight: 600; }
+.past .filled { color: var(--good); }
+.past .escalated { color: var(--signal); }
+
+/* schedule */
+.day { font: 400 19px var(--serif); margin: 22px 0 6px; }
+.day:first-of-type { margin-top: 10px; }
+.visits { list-style: none; }
+.visits li { display: grid; grid-template-columns: 112px minmax(0, 1fr) 150px 118px; gap: 14px; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--rule); }
+.visits .t { font: 13px var(--mono); color: var(--ink-2); }
+.visits .c small { display: block; color: var(--ink-3); font-size: 12.5px; }
+.visits .cg { color: var(--ink-2); }
+.visits .act { text-align: right; }
+.visits .act button { font-size: 12.5px; padding: 2px 9px; }
+.visits .flag { font-size: 13px; color: var(--signal); }
+.visits .flag.filled { color: var(--good); }
+.quiet { color: var(--ink-3); padding: 9px 0; border-top: 1px solid var(--rule); }
+
+/* the caregiver's phone, demo only */
+.phone { border-left: 1px solid var(--rule); padding: 26px 22px; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 12px; }
+.phone select { width: 100%; padding: 6px 8px; background: var(--raised); border: 1px solid var(--rule); border-radius: 3px; }
+.thread { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 2px; }
+.thread .empty { color: var(--ink-3); font-size: 13px; }
+.msg { max-width: 88%; padding: 7px 11px; border-radius: 13px 13px 13px 3px; background: var(--raised); border: 1px solid var(--rule); white-space: pre-wrap; font-size: 13.5px; }
+.msg.in { align-self: flex-end; background: var(--ink); color: var(--paper); border-color: var(--ink); border-radius: 13px 13px 3px 13px; }
+.meta { font: 10.5px var(--mono); color: var(--ink-3); margin: -4px 4px 0; }
+.meta.in { align-self: flex-end; }
+.meta i { font-style: normal; color: var(--ink-2); }
+.tries { display: flex; flex-wrap: wrap; gap: 5px; }
+.tries button { font-size: 12px; padding: 2px 8px; border-color: var(--rule); color: var(--ink-2); }
+.tries button:hover { border-color: var(--ink); }
+.compose { display: flex; gap: 6px; }
+.compose input { flex: 1; min-width: 0; padding: 6px 9px; background: var(--raised); border: 1px solid var(--rule); border-radius: 3px; }
+
+@media (max-width: 880px) {
+  .page { grid-template-columns: minmax(0, 1fr); }
+  .phone { position: static; height: 540px; border-left: 0; border-top: 1px solid var(--ink); }
+  .top { flex-wrap: wrap; padding: 14px 16px 12px; gap: 10px 14px; }
+  .main { padding: 20px 16px 40px; }
+  .visits li { grid-template-columns: 78px minmax(0, 1fr) auto; }
+  .visits .cg { display: none; }
+  .ladder .who { width: auto; }
+  .past li { grid-template-columns: 1fr; gap: 2px; }
+  .callout h2 { font-size: 25px; }
+  .top .demo { display: none; }
+  .track .tick:not(.first):not(.end) span { display: none; }
+  .ladder, .ladder tbody { display: block; }
+  .ladder tr { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; column-gap: 10px; padding: 9px 0; border-top: 1px solid var(--rule); }
+  .ladder tr:first-child { border-top-color: var(--ink-3); }
+  .ladder td { padding: 0; border: 0; width: auto; }
+  .ladder td:nth-child(3) { grid-column: 2 / 4; grid-row: 2; margin-top: 2px; }
+  .ladder .st { max-width: 52vw; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>CoverShift</h1>
+  <span class="clock" id="clock"></span>
+  <span class="note" id="note" role="status"></span>
+  <span class="grow"></span>
+  <span class="demo" id="demo" hidden>Demo agency. Texts stay on this page.</span>
+  <button id="skip" hidden title="Move the demo clock forward 10 minutes">+10 min</button>
+  <button id="reset" class="ghost" hidden>Start over</button>
+</header>
+<div class="page" id="page">
+  <main class="main">
+    <div id="live" aria-live="polite"></div>
+    <div id="past"></div>
+    <p class="label">Visits today and tomorrow</p>
+    <div id="visits"></div>
+  </main>
+  <aside class="phone" id="phone" hidden>
+    <p class="label">Caregiver's phone</p>
+    <select id="who" aria-label="Whose phone"></select>
+    <div class="thread" id="thread"></div>
+    <div class="tries" id="tries"></div>
+    <form class="compose" id="compose"><input id="text" placeholder="Reply as them" autocomplete="off" maxlength="480"><button>Send</button></form>
+  </aside>
+</div>
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const TRIES = ["Yes", "No sorry", "Only until 4", "I can do 4 to 6", "Yes but I need a ride", "Where is it?", "ok wait", "UNDO", "STOP"];
+const STATUS = {
+  queued: "in line", pending: "texted", asked: "asked to confirm", declined: "declined", booked: "booked",
+  released: "stood down", late: "too late", partial: "offered part", conditional: "needs a person", opted_out: "opted out",
+};
+const OUT = new Set(["declined", "released", "late", "opted_out"]);
+
+function clock(iso) {
+  const d = new Date(iso), h = d.getHours(), m = d.getMinutes();
+  return `${h % 12 || 12}${m ? ":" + String(m).padStart(2, "0") : ""} ${h < 12 ? "am" : "pm"}`;
+}
+function span(a, b) {
+  const [x, y] = [clock(a), clock(b)];
+  return x.slice(-2) === y.slice(-2) ? `${x.slice(0, -3)}–${y}` : `${x}–${y}`;
+}
+const weekday = (iso) => new Date(iso).toLocaleDateString("en-US", { weekday: "long" });
+const mins = (a, b) => Math.round((new Date(b) - new Date(a)) / 60000);
+
+let state = null, raw = "", phone = "", showAll = false;
+
+async function post(path, body) {
+  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) { $("#note").textContent = (await r.json().catch(() => ({}))).detail || `That did not work (${r.status}).`; throw new Error(r.status); }
+  $("#note").textContent = "";
+  return r.json();
+}
+
+async function refresh() {
+  let r;
+  try { r = await fetch("/api/state"); } catch { $("#note").textContent = "Lost the server. Retrying."; raw = ""; return; }
+  if (!r.ok) return;
+  if ($("#note").textContent.startsWith("Lost")) $("#note").textContent = "";
+  const text = await r.text();
+  if (text === raw) return;
+  raw = text; state = JSON.parse(text); render();
+}
+
+function render() {
+  const d = new Date(state.now);
+  $("#clock").textContent = `${d.toLocaleDateString("en-US", { weekday: "short" })} ${clock(state.now)}`;
+  for (const id of ["#skip", "#reset", "#demo", "#phone"]) $(id).hidden = !state.demo;
+  $("#page").classList.toggle("solo", !state.demo);
+
+  const active = state.callouts.filter((k) => k.status === "active");
+  const recent = state.callouts.filter((k) => k.status !== "active");
+  $("#live").innerHTML = active.map(liveCallout).join("") || (recent[0] ? liveCallout(recent[0]) : `<section class="callout calm">
+    <p class="label">All covered</p><h2>Nothing needs cover right now.</h2>
+    <p class="when">When a caregiver can't make a visit, press Cancelled on it below and CoverShift starts texting the best matches.</p></section>`);
+  const rest = active.length ? recent : recent.slice(1);
+  $("#past").innerHTML = rest.length ? `<p class="label">Earlier tonight</p><ul class="past">${rest.map((k) => `<li>
+      <span class="k"><b>${esc(k.client)}</b>${weekday(k.start).slice(0, 3)} ${clock(k.start)}</span>
+      <span><span class="${k.status}">${k.status === "filled" ? "Covered." : k.status === "escalated" ? "Needs a coordinator." : "Undone."}</span> ${esc(k.summary || "")}</span></li>`).join("")}</ul>` : "";
+  $("#visits").innerHTML = visits();
+  // Positions are set through the DOM because the page's CSP blocks inline style attributes.
+  for (const el of document.querySelectorAll("[data-x]")) el.style.left = el.dataset.x + "%";
+  for (const el of document.querySelectorAll("[data-w]")) el.style.width = el.dataset.w + "%";
+  if (state.demo) renderPhone();
+}
+
+function liveCallout(k) {
+  const texted = k.candidates.filter((c) => c.status !== "queued");
+  const said = new Map(), sentAt = new Map();
+  for (const m of k.messages) {
+    if (m.direction === "in") said.set(m.phone, m);
+    if (m.direction === "out" && m.phone && !sentAt.has(m.phone)) sentAt.set(m.phone, m.at);
+  }
+  const no = texted.filter((c) => OUT.has(c.status)).length;
+  const waiting = texted.filter((c) => c.status === "pending" || c.status === "asked").length;
+  const left = k.deadline ? mins(state.now, k.deadline) : 0;
+  const head = k.status === "active" ? "Needs cover" : k.status === "filled" ? "Covered" : k.status === "escalated" ? "Over to you" : "Undone";
+  const line = k.status === "active"
+    ? `<p class="line">Wave ${k.wave} · texted <b>${texted.length}</b> of ${k.candidates.length} · ${no} said no · ${waiting} not answered yet · <b>${Math.max(left, 0)} min</b> before a coordinator takes over</p>`
+    : `<p class="summary">${esc(k.summary || "")}</p>`;
+  const shown = showAll || k.status !== "active" ? k.candidates : k.candidates.filter((c, i) => c.status !== "queued" || i < texted.length + 3);
+  const rows = shown.map((c) => {
+    const i = k.candidates.indexOf(c), reply = said.get(c.phone);
+    const st = c.status !== "pending" ? STATUS[c.status] || c.status
+      : k.status !== "active" ? "no answer"
+      : reply ? "waiting for yes or no" : `texted ${clock(sentAt.get(c.phone) || k.created_at)}`;
+    return `<tr class="${c.status === "queued" ? "queued" : OUT.has(c.status) ? "out" : ""}">
+      <td class="n">${i + 1}</td>
+      <td class="who"><button data-phone="${esc(c.phone)}">${esc(c.name)}</button></td>
+      <td><span class="why">${esc(c.reasons.join(" · "))}</span></td>
+      <td class="st ${c.status}">${esc(st)}${reply ? `<span class="said">“${esc(reply.body)}”</span>` : ""}</td></tr>`;
+  }).join("");
+  const hidden = k.candidates.length - shown.length;
+  return `<section class="callout ${k.status}">
+    <p class="label">${head}</p>
+    <h2>${esc(k.client)}</h2>
+    <p class="when">${weekday(k.start)}, ${span(k.start, k.end)} · ${esc(k.area || "")} · cancelled ${clock(k.created_at)}</p>
+    ${line}${k.deadline ? track(k, sentAt) : ""}
+    <table class="ladder">${rows}</table>
+    ${hidden > 0 ? `<button class="ghost more" data-all>Show the other ${hidden} in line</button>` : ""}
+  </section>`;
+}
+
+function track(k, sentAt) {
+  const t0 = new Date(k.created_at), t1 = new Date(k.deadline), w = t1 - t0;
+  if (w <= 0) return "";
+  const x = (iso) => Math.min(100, Math.max(0, ((new Date(iso) - t0) / w) * 100));
+  const waves = new Map();
+  for (const c of k.candidates) if (c.wave && sentAt.has(c.phone) && !waves.has(c.wave)) waves.set(c.wave, sentAt.get(c.phone));
+  const ticks = [...waves].map(([n, at]) => `<i class="tick${n === 1 ? " first" : ""}" data-x="${x(at)}"><span>${n === 1 ? "texted" : "wave " + n} ${clock(at)}</span></i>`).join("");
+  const dots = k.messages.filter((m) => m.direction === "in" && m.intent)
+    .map((m) => `<i class="dot ${esc(m.intent)}" data-x="${x(m.at)}" title="${esc(m.name)}: ${esc(m.body)}"></i>`).join("");
+  const end = k.status === "active" ? state.now : k.resolved_at || state.now;
+  return `<div class="track"><i class="bar"></i><i class="gone" data-w="${x(end)}"></i>${ticks}
+    <i class="tick end" data-x="100"><span>coordinator ${clock(k.deadline)}</span></i>${dots}</div>`;
+}
+
+function visits() {
+  if (!state.shifts.length) return `<p class="quiet">No visits in the next two days.</p>`;
+  let html = "", lastDay = "";
+  for (const s of state.shifts) {
+    const day = weekday(s.start);
+    if (day !== lastDay) { html += `${lastDay ? "</ul>" : ""}<h3 class="day">${day}</h3><ul class="visits">`; lastDay = day; }
+    const act = s.status === "assigned" ? `<button data-cancel="${s.id}" aria-label="${esc(s.client)} ${span(s.start, s.end)}: caregiver cancelled, find cover">Cancelled</button>`
+      : s.status === "open" ? `<span class="flag">finding cover</span>`
+      : s.status === "escalated" ? `<span class="flag">needs you</span>`
+      : s.status === "filled" ? `<span class="flag filled">covered</span>` : "";
+    html += `<li><span class="t">${span(s.start, s.end)}</span>
+      <span class="c">${esc(s.client)}<small>${esc(s.area)}</small></span>
+      <span class="cg">${esc(s.caregiver || "nobody yet")}</span><span class="act">${act}</span></li>`;
+  }
+  return html + "</ul>";
+}
+
+function renderPhone() {
+  const people = new Map();
+  for (const k of state.callouts) for (const m of k.messages) if (m.phone && m.direction === "out") people.set(m.phone, m.name);
+  if (!people.has(phone)) phone = people.keys().next().value || "";
+  $("#who").innerHTML = people.size ? [...people].map(([p, n]) => `<option value="${esc(p)}"${p === phone ? " selected" : ""}>${esc(n)}</option>`).join("")
+    : `<option>Nobody has been texted yet</option>`;
+  $("#who").disabled = !people.size;
+  const msgs = state.callouts.flatMap((k) => k.messages).filter((m) => m.phone === phone && m.direction !== "coordinator").sort((a, b) => a.id - b.id);
+  $("#thread").innerHTML = msgs.length ? msgs.map((m) => `<div class="msg ${m.direction}">${esc(m.body)}</div>
+      <div class="meta ${m.direction}">${clock(m.at)}${m.intent ? ` · read as <i>${esc(m.intent)}</i>` : ""}</div>`).join("")
+    : `<p class="empty">Press Cancelled on any visit. The best matches get a text, and you can answer as them here.</p>`;
+  $("#thread").scrollTop = $("#thread").scrollHeight;
+  $("#tries").innerHTML = phone ? TRIES.map((q) => `<button type="button" data-try="${q}">${q}</button>`).join("") : "";
+  $("#compose").hidden = !phone;
+}
+
+async function reply(text) {
+  if (!phone || !text.trim()) return;
+  await post("/api/sms", { phone, text });
+  $("#text").value = "";
+  await refresh();
+}
+
+document.addEventListener("click", async (e) => {
+  const t = e.target.closest("[data-cancel],[data-phone],[data-try],[data-all]");
+  if (!t) return;
+  if (t.dataset.cancel) {
+    if (!state.demo && !confirm("Start texting caregivers to cover this visit?")) return;
+    showAll = false;
+    await post(`/api/shifts/${t.dataset.cancel}/cancel`, {});
+    await refresh();
+    scrollTo({ top: 0, behavior: "smooth" });
+  } else if (t.dataset.phone) { phone = t.dataset.phone; renderPhone(); }
+  else if (t.dataset.try) { await reply(t.dataset.try); }
+  else if ("all" in t.dataset) { showAll = true; render(); }
+});
+$("#compose").addEventListener("submit", (e) => { e.preventDefault(); reply($("#text").value); });
+$("#who").addEventListener("change", (e) => { phone = e.target.value; renderPhone(); });
+$("#skip").addEventListener("click", async () => { await post("/api/clock", { minutes: 10 }); await refresh(); });
+$("#reset").addEventListener("click", async () => { phone = ""; showAll = false; await post("/api/reset", {}); await refresh(); });
+
+refresh();
+setInterval(() => { if (!document.hidden) refresh(); }, 2500);
+</script>
+</body>
+</html>

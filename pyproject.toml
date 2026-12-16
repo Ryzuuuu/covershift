@@ -1,6 +1,6 @@
 [project]
 name = "covershift"
-version = "1.1.0"
+version = "1.2.0"
 description = "An agent that refills a home care shift when a caregiver cancels"
 requires-python = ">=3.11"
 
@@ -21,3 +21,8 @@ packages = ["covershift"]
 ignore_missing_imports = true
 check_untyped_defs = true
 warn_unused_ignores = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
