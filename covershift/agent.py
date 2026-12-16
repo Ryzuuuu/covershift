@@ -126,7 +126,13 @@ def build(deps: Deps, checkpointer) -> Any:
         update: dict = {}
         c = conn()
 
-        if event["type"] == "reply":
+        if event["type"] == "opt_out":
+            person = contacted.get(str(event["caregiver_id"]))
+            if person is not None:
+                person["status"] = "opted_out"  # counts as a no; they are never texted again
+            open_people = [v for v in contacted.values() if v["status"] in ("pending", "asked")]
+            update["next_step"] = "wait" if open_people else ("send_wave" if remaining else "escalate")
+        elif event["type"] == "reply":
             cid = str(event["caregiver_id"])
             person = contacted.get(cid)
             if person is None:
@@ -143,7 +149,7 @@ def build(deps: Deps, checkpointer) -> Any:
                     person["status"] = "booked"
                     say(c, state, int(cid), person["phone"],
                         f"You're booked, {first}. {info['client']}, {info['area']}, {_fmt(info['window'][0])} to "
-                        f"{_fmt(info['window'][1])}. Thank you! Reply CANCEL if that was a mistake.")
+                        f"{_fmt(info['window'][1])}. Thank you! Reply UNDO if that was a mistake.")
                     for other_id, other in contacted.items():
                         if other_id != cid and other["status"] in ("pending", "partial", "conditional", "asked"):
                             other["status"] = "released"
