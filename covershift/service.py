@@ -20,11 +20,14 @@ class CoverShift:
     def __init__(self, db_path: str | Path, checkpoint_path: str | Path | None = None, channel: Channel | None = None):
         self.db_path = str(db_path)
         self.channel = channel or SimulatorChannel()
-        cp = sqlite3.connect(str(checkpoint_path or Path(self.db_path).with_suffix(".checkpoints.db")), check_same_thread=False)
+        self._cp = cp = sqlite3.connect(str(checkpoint_path or Path(self.db_path).with_suffix(".checkpoints.db")), check_same_thread=False)
         self.graph = agent.build(agent.Deps(self.db_path, self.channel), SqliteSaver(cp))
         # One process handles events for a callout one at a time. Bookings stay safe across
         # processes anyway, because claim_shift is serialised by the database.
         self._lock = threading.Lock()
+
+    def close(self) -> None:
+        self._cp.close()
 
     def _conn(self):
         return db.connect(self.db_path)
