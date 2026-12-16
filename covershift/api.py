@@ -144,7 +144,7 @@ def create_app(settings: Settings | None = None, channel: sms.Channel | None = N
             c.execute("SELECT 1 FROM shifts LIMIT 1").fetchall()
         return {"ok": True}
 
-    @app.get("/", include_in_schema=False, dependencies=[Depends(coordinator)])
+    @app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False, dependencies=[Depends(coordinator)])
     def index() -> HTMLResponse:
         return HTMLResponse(BOARD)
 

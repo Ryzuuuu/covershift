@@ -111,3 +111,7 @@ def test_board_csp_allows_exactly_its_own_inline_code(tmp_path):
         digest = base64.b64encode(hashlib.sha256(block.encode()).digest()).decode()
         assert f"'sha256-{digest}'" in csp
     assert ' style="' not in r.text  # inline style attributes would be blocked
+
+
+def test_board_answers_head_requests(tmp_path):
+    assert demo_client(tmp_path).head("/").status_code == 200  # hosts probe / with HEAD

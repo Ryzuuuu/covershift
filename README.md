@@ -8,6 +8,8 @@ CoverShift works that phone list. It ranks who can replace her, texts the best m
 
 ![The coordinator board mid-callout: two said no, one said "ok wait", two offered part of the shift, and the caregiver's phone on the right](docs/board.png)
 
+**Live demo: https://covershift-ekz1.onrender.com** (free hosting, so the first visit after a quiet spell takes about a minute to wake up). Press **Cancelled** on any visit and answer as the caregivers.
+
 Every person, client and phone number in it is invented.
 
 ## What it does
