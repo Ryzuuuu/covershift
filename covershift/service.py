@@ -13,8 +13,8 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.types import Command
 
 from . import agent, db
-from .channel import Channel, SimulatorChannel
-from .logs import log
+from .config import log
+from .sms import Channel, SimulatorChannel
 
 CALLOUT_MINUTES = 30  # how long the agent works before a human takes over
 LEAD_MINUTES = 60  # a coordinator needs at least this long before the shift starts
@@ -35,7 +35,7 @@ class ShiftNotCancellable(Exception):
 
 class CoverShift:
     def __init__(self, db_path: str | Path, checkpoint_path: str | Path | None = None,
-                 channel: Channel | None = None, agency_name: str = "CoverShift"):
+                 channel: Channel | None = None, agency_name: str = "CoverShift", policy: agent.Policy | None = None):
         self.db_path = str(db_path)
         self.channel = channel or SimulatorChannel()
         self.agency_name = agency_name
@@ -43,7 +43,7 @@ class CoverShift:
             db.init(c)
         cp_path = checkpoint_path or Path(self.db_path).with_suffix(".checkpoints.db")
         self._cp = sqlite3.connect(str(cp_path), check_same_thread=False)
-        self.graph = agent.build(agent.Deps(self.db_path, self.channel), SqliteSaver(self._cp))
+        self.graph = agent.build(agent.Deps(self.db_path, self.channel, policy or agent.Policy()), SqliteSaver(self._cp))
         # One process handles events one at a time. Re-entrant, because UNDO starts a new callout
         # from inside an inbound message. Bookings stay safe across processes anyway, because
         # claim_shift is serialised by the database.

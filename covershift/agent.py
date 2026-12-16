@@ -22,9 +22,8 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
 from . import db, ranking
-from .channel import Channel
-from .cover import split_cover
 from .parser import parse
+from .sms import Channel
 
 WAVE_SIZE = 5
 WAVE_MINUTES = 10
@@ -51,10 +50,19 @@ class CalloutState(TypedDict, total=False):
     summary: str
 
 
+@dataclass(frozen=True)
+class Policy:
+    """How aggressively to text. Tuned with evals/simulate.py rather than guessed."""
+    wave_size: int = WAVE_SIZE
+    wave_minutes: int = WAVE_MINUTES
+    pool_size: int = POOL_SIZE
+
+
 @dataclass
 class Deps:
     db_path: str
     channel: Channel
+    policy: Policy = Policy()
 
 
 def _hours(dt: datetime) -> float:
@@ -89,7 +97,7 @@ def build(deps: Deps, checkpointer) -> Any:
         c = conn()
         cancelled_by = state.get("cancelled_by")
         exclude = {cancelled_by} if cancelled_by is not None else set()
-        pool = ranking.rank(c, state["shift_id"], exclude=exclude, k=POOL_SIZE)
+        pool = ranking.rank(c, state["shift_id"], exclude=exclude, k=deps.policy.pool_size)
         ranked = [{"id": x.caregiver_id, "name": x.name, "phone": x.phone, "score": x.score, "reasons": x.reasons} for x in pool]
         c.close()
         return {"ranked": ranked, "next_idx": 0, "wave": 0, "contacted": {}, "partials": [], "conditionals": [],
@@ -98,7 +106,7 @@ def build(deps: Deps, checkpointer) -> Any:
     def send_wave_node(state: CalloutState) -> dict:
         c = conn()
         info = _shift_info(c, state["shift_id"])
-        batch = state["ranked"][state["next_idx"]: state["next_idx"] + WAVE_SIZE]
+        batch = state["ranked"][state["next_idx"]: state["next_idx"] + deps.policy.wave_size]
         contacted = dict(state["contacted"])
         when = f"{info['start']:%a %b} {info['start'].day}"
         for cand in batch:
@@ -112,7 +120,7 @@ def build(deps: Deps, checkpointer) -> Any:
         c.close()
         now = datetime.fromisoformat(state["now"])
         return {"contacted": contacted, "next_idx": state["next_idx"] + len(batch), "wave": state["wave"] + 1,
-                "wave_deadline": (now + timedelta(minutes=WAVE_MINUTES)).isoformat()}
+                "wave_deadline": (now + timedelta(minutes=deps.policy.wave_minutes)).isoformat()}
 
     def wait_node(state: CalloutState) -> dict:
         event = interrupt({"callout_id": state["callout_id"], "waiting_on": [
@@ -207,7 +215,7 @@ def build(deps: Deps, checkpointer) -> Any:
         info = _shift_info(c, state["shift_id"])
         lines = [f"Could not fill {info['client']} {info['start']:%a} {_fmt(info['window'][0])} to {_fmt(info['window'][1])} automatically."]
         offers = [(p["id"], p["start"], p["end"]) for p in state.get("partials", [])]
-        plan = split_cover(info["window"], offers) if offers else None
+        plan = ranking.split_cover(info["window"], offers) if offers else None
         if plan:
             names = {p["id"]: p["name"] for p in state["partials"]}
             lines.append("Suggested split: " + ", ".join(f"{names[i]} {_fmt(a)} to {_fmt(b)}" for i, a, b in plan) + ".")
