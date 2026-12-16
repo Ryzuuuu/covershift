@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CoverShift</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f2ec; --panel:#fffdf9; --ink:#1d2a26; --muted:#64706b; --line:#e3ddd2;
+  --pine:#1f4d43; --jade:#2f8f74; --jade-soft:#dff0e8; --coral:#e2725b; --coral-soft:#fbe4dd;
+  --amber-soft:#f6ecd6; --amber:#9a6a14; --bubble-in:#ece8e0; --shadow:0 1px 2px rgba(20,30,25,.06),0 8px 24px rgba(20,30,25,.06);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121816; --panel:#1a2220; --ink:#e8ece9; --muted:#9aa6a1; --line:#2a3532;
+  --pine:#8fd1bd; --jade:#4fbf9c; --jade-soft:#1f3a31; --coral:#f08a74; --coral-soft:#3b2520;
+  --amber-soft:#33291a; --amber:#e0b35c; --bubble-in:#25302d; --shadow:none}}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:2}
+.brand{font:600 20px Fraunces,Georgia,serif;color:var(--pine);letter-spacing:.2px}
+.brand small{font:500 12px Inter;color:var(--muted);margin-left:8px}
+.clock{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted)}
+.clock b{color:var(--ink);font-weight:600}
+button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer}
+button:hover{border-color:var(--jade)}
+button.primary{background:var(--pine);color:#fff;border-color:var(--pine)}
+button.ghost{border-color:transparent;color:var(--muted)}
+main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,.9fr);gap:20px;padding:20px 24px;max-width:1280px;margin:0 auto}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.panel h2{font:600 15px Inter;padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.panel h2 span{color:var(--muted);font-weight:400}
+.intro{padding:14px 18px;color:var(--muted);border-bottom:1px solid var(--line)}
+.intro b{color:var(--ink)}
+table{width:100%;border-collapse:collapse}
+td{padding:10px 18px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.time{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted)}
+.who{color:var(--muted);font-size:13px}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.assigned{background:var(--bubble-in);color:var(--muted)}.open{background:var(--amber-soft);color:var(--amber)}
+.filled{background:var(--jade-soft);color:var(--jade)}.escalated{background:var(--coral-soft);color:var(--coral)}
+.right{text-align:right}
+.callout{padding:16px 18px;border-bottom:1px solid var(--line)}
+.callout:last-child{border-bottom:0}
+.callout h3{font:600 14px Inter;display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.summary{background:var(--coral-soft);border-radius:10px;padding:10px 12px;margin:8px 0;font-size:13px}
+.summary.ok{background:var(--jade-soft)}
+.cands{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cand{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer;background:var(--panel)}
+.cand[data-s="pending"],.cand[data-s="asked"]{border-color:var(--amber);color:var(--amber)}
+.cand[data-s="booked"]{background:var(--jade);border-color:var(--jade);color:#fff}
+.cand[data-s="declined"],.cand[data-s="released"],.cand[data-s="late"]{color:var(--muted);text-decoration:line-through}
+.cand[data-s="partial"],.cand[data-s="conditional"]{border-color:var(--coral);color:var(--coral)}
+.cand[data-s="queued"]{opacity:.55}
+.why{font-size:12px;color:var(--muted);margin-top:6px}
+.empty{padding:28px 18px;color:var(--muted);text-align:center}
+.phone{display:flex;flex-direction:column;height:calc(100vh - 110px);min-height:520px;position:sticky;top:76px}
+.phone-head{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center}
+.phone-head select{flex:1;font:inherit;padding:7px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.thread{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.msg{max-width:82%;padding:8px 12px;border-radius:16px;white-space:pre-wrap;word-wrap:break-word}
+.msg.out{background:var(--bubble-in);align-self:flex-start;border-bottom-left-radius:4px}
+.msg.in{background:var(--jade);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.msg small{display:block;font-size:11px;opacity:.65;margin-top:2px}
+.tag{font-size:11px;font-weight:600;opacity:.85}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px 0}
+.chips button{font-size:12px;padding:4px 10px;border-radius:999px}
+form{display:flex;gap:8px;padding:12px}
+form input{flex:1;font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.hint{padding:24px;color:var(--muted);text-align:center;margin:auto}
+@media (max-width:860px){main{grid-template-columns:1fr;padding:16px}.phone{position:static;height:560px}header{flex-wrap:wrap;padding:12px 16px}td{padding:10px 12px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">CoverShift<small>shift coverage agent · demo agency, invented data</small></div>
+  <div class="clock">Agency clock <b id="clock">…</b></div>
+  <button id="skip" title="Simulate time passing so wave timeouts fire">+10 min</button>
+  <button id="reset" class="ghost">Reset demo</button>
+</header>
+<main>
+  <div style="display:grid;gap:20px;align-content:start">
+    <section class="panel">
+      <h2>Tomorrow's visits <span id="day"></span></h2>
+      <div class="intro">Click <b>Caregiver cancels</b> on any visit. The agent ranks who can replace them, texts the best five, and you answer as those caregivers on the phone at right.</div>
+      <table><tbody id="shifts"></tbody></table>
+    </section>
+    <section class="panel" id="activity">
+      <h2>Agent activity</h2>
+      <div id="callouts"><div class="empty">No callouts yet.</div></div>
+    </section>
+  </div>
+  <section class="panel phone">
+    <div class="phone-head">
+      <select id="who" aria-label="Caregiver phone"><option value="">Pick a caregiver's phone</option></select>
+    </div>
+    <div class="thread" id="thread"><div class="hint">Texts from the agent show up here.</div></div>
+    <div class="chips" id="chips"></div>
+    <form id="send"><input id="text" placeholder="Reply as this caregiver" autocomplete="off" maxlength="480"><button class="primary">Send</button></form>
+  </section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const QUICK = ["Yes", "No sorry", "Only until 4", "I can do 4 to 6", "Yes but I need a ride", "Where is it?", "Maybe"];
+let state = null, selected = "";
+
+const fmtTime = iso => new Date(iso).toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit"}).replace(":00", "").replace(" ", "").toLowerCase();
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  if (!r.ok) throw new Error((await r.json()).detail || r.status);
+  return r.json();
+}
+
+function render() {
+  const now = new Date(state.now);
+  $("#clock").textContent = now.toLocaleString("en-US", {weekday: "short", hour: "numeric", minute: "2-digit"});
+  if (state.shifts[0]) $("#day").textContent = "· " + new Date(state.shifts[0].start).toLocaleDateString("en-US", {weekday: "long", month: "short", day: "numeric"});
+  $("#shifts").innerHTML = state.shifts.map(s => `
+    <tr><td class="time">${fmtTime(s.start)} to ${fmtTime(s.end)}</td>
+    <td><div>${esc(s.client)}</div><div class="who">${esc(s.area)} · ${esc(s.caregiver || "nobody yet")}</div></td>
+    <td><span class="badge ${s.status}">${s.status}</span></td>
+    <td class="right">${s.status === "assigned" ? `<button data-cancel="${s.id}">Caregiver cancels</button>` : ""}</td></tr>`).join("");
+
+  $("#callouts").innerHTML = state.callouts.length ? state.callouts.map(k => {
+    const asked = k.candidates.filter(c => c.status !== "queued").length;
+    const coord = k.messages.find(m => m.direction === "coordinator");
+    const note = k.status === "filled" ? `<div class="summary ok">${esc(k.summary)}</div>` : coord ? `<div class="summary"><b>Handed to a coordinator.</b> ${esc(coord.body)}</div>` : "";
+    return `<div class="callout"><h3>${esc(k.client)} at ${fmtTime(k.start)} <span class="badge ${k.status === "active" ? "open" : k.status}">${k.status}</span></h3>
+      <div class="who">${asked} texted of ${k.candidates.length} ranked. Click a name to open their phone.</div>${note}
+      <div class="cands">${k.candidates.map(c => `<span class="cand" data-s="${c.status}" data-phone="${esc(c.phone)}" title="${esc(c.reasons.join(" · "))}">${esc(c.name)} · ${c.status}</span>`).join("")}</div>
+      ${k.candidates[0] ? `<div class="why">Top pick: ${esc(k.candidates[0].name)}, ${esc(k.candidates[0].reasons.join(", "))}</div>` : ""}</div>`;
+  }).join("") : `<div class="empty">No callouts yet.</div>`;
+
+  $("#activity").style.order = state.callouts.length ? -1 : 0;
+  const people = new Map();
+  state.callouts.forEach(k => k.messages.forEach(m => m.phone && people.set(m.phone, m.name)));
+  const opts = [...people].map(([p, n]) => `<option value="${esc(p)}" ${p === selected ? "selected" : ""}>${esc(n)} · ${esc(p)}</option>`).join("");
+  $("#who").innerHTML = `<option value="">Pick a caregiver's phone</option>` + opts;
+  if (!selected && people.size) selected = [...people.keys()][0], $("#who").value = selected;
+  renderThread();
+}
+
+function renderThread() {
+  const msgs = state.callouts.flatMap(k => k.messages).filter(m => m.phone === selected && m.direction !== "coordinator").sort((a, b) => a.id - b.id);
+  $("#thread").innerHTML = msgs.length ? msgs.map(m => `<div class="msg ${m.direction}">${esc(m.body)}<small>${fmtTime(m.at)}${m.intent ? ` · <span class="tag">read as ${esc(m.intent)}</span>` : ""}</small></div>`).join("")
+    : `<div class="hint">Texts from the agent show up here.</div>`;
+  $("#thread").scrollTop = $("#thread").scrollHeight;
+  $("#chips").innerHTML = selected ? QUICK.map(q => `<button type="button" data-q="${q}">${q}</button>`).join("") : "";
+}
+
+async function refresh() { state = await api("/api/state"); render(); }
+
+document.addEventListener("click", async e => {
+  const t = e.target.closest("[data-cancel],[data-phone],[data-q]");
+  if (!t) return;
+  if (t.dataset.cancel) { await api(`/api/shifts/${t.dataset.cancel}/cancel`, {}); await refresh(); }
+  else if (t.dataset.phone) { selected = t.dataset.phone; render(); }
+  else if (t.dataset.q) { await reply(t.dataset.q); }
+});
+async function reply(text) { if (!selected || !text.trim()) return; await api("/api/sms", {phone: selected, text}); $("#text").value = ""; await refresh(); }
+$("#send").addEventListener("submit", e => { e.preventDefault(); reply($("#text").value); });
+$("#who").addEventListener("change", e => { selected = e.target.value; renderThread(); });
+$("#skip").addEventListener("click", async () => { await api("/api/clock", {minutes: 10}); await refresh(); });
+$("#reset").addEventListener("click", async () => { selected = ""; await api("/api/reset", {}); await refresh(); });
+refresh(); setInterval(refresh, 3000);
+</script>
+</body>
+</html>
