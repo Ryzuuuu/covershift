@@ -38,12 +38,12 @@ Every person, client and phone number in it is invented.
 
 | Policy | Filled | Median minutes to fill | Slowest 10% | Texts per callout | Yes replies turned away |
 |---|---|---|---|---|---|
-| One at a time | 55% | 8.6 | 23.3 | 2.4 | 0.06 |
-| Waves of 3 | 67% | 4.5 | 18.6 | 3.7 | 0.26 |
-| **Waves of 5 (shipped)** | **68%** | **3.7** | **13.6** | **4.4** | **0.40** |
-| Text everyone eligible at once | 68% | 2.0 | 9.9 | 6.2 | 0.77 |
+| One at a time | 52% | 7.3 | 22.0 | 2.4 | 0.06 |
+| Waves of 3 | 66% | 5.7 | 18.3 | 3.9 | 0.27 |
+| **Waves of 5 (shipped)** | **68%** | **3.7** | **13.3** | **4.5** | **0.45** |
+| Text everyone eligible at once | 68% | 2.1 | 9.9 | 6.2 | 0.76 |
 
-Waves of five fill as many shifts as texting everyone, about 1.7 minutes slower, and turn away half as many people who said yes. Every turned-away yes teaches a caregiver that offers are a race, which is the behaviour this design protects.
+Waves of five fill as many shifts as texting everyone, about 1.6 minutes slower, and turn away about 40% fewer people who said yes. Every turned-away yes teaches a caregiver that offers are a race, which is the behaviour this design protects.
 
 Two things the simulation taught me. One at a time is not just slow, it fills fewer shifts, because the deadline arrives first. And the ceiling is not the texting policy at all: on average only 6 of 30 caregivers pass the hard rules for a weekend shift, so the biggest gain would come from a bigger eligible pool, not cleverer texting.
 
