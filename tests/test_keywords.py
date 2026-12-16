@@ -57,6 +57,10 @@ def test_undo_reopens_the_shift_and_searches_again_without_that_person(db_path, 
     new_offers = {r[0] for r in conn.execute(
         "SELECT caregiver_id FROM messages WHERE callout_id = ? AND direction = 'out'", (second["id"],))}
     assert oops["caregiver_id"] not in new_offers and len(new_offers) == 5
+    assert conn.execute("SELECT status FROM callouts WHERE id = ?", (first,)).fetchone()[0] == "undone"
+    inbound = [r[0] for r in conn.execute(
+        "SELECT body FROM messages WHERE caregiver_id = ? AND direction = 'in'", (oops["caregiver_id"],))]
+    assert inbound == ["yes", "UNDO"]  # the system note is not shown as something they texted
 
 
 def test_undo_window_closes(db_path, tmp_path, conn):

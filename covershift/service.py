@@ -79,8 +79,11 @@ class CoverShift:
                           (state["outcome"], state["now"], state.get("summary"), callout_id))
             log(logger, logging.INFO, "callout resolved", callout_id=callout_id, outcome=state["outcome"])
 
-    def report_callout(self, shift_id: int, now: datetime, reason: str = "") -> int:
-        """A caregiver cancelled: free the shift and start an agent for it."""
+    def report_callout(self, shift_id: int, now: datetime, reason: str = "", reason_is_text: bool = True) -> int:
+        """A caregiver cancelled: free the shift and start an agent for it.
+
+        reason_is_text: the reason is the caregiver's own message, so it belongs in their thread.
+        """
         with self._lock:
             with closing(self._conn()) as c:
                 row = c.execute("SELECT caregiver_id, start, status FROM shifts WHERE id = ?", (shift_id,)).fetchone()
@@ -97,7 +100,7 @@ class CoverShift:
                     (shift_id, row["caregiver_id"], reason, now.isoformat()),
                 )
                 callout_id = int(cur.lastrowid or 0)
-                if reason and row["caregiver_id"]:
+                if reason and reason_is_text and row["caregiver_id"]:
                     db.log_message(c, callout_id, row["caregiver_id"], "in", reason, now, "callout")
             log(logger, logging.INFO, "callout started", callout_id=callout_id, shift_id=shift_id)
             self._run(callout_id, {"callout_id": callout_id, "shift_id": shift_id, "cancelled_by": row["caregiver_id"],
@@ -175,7 +178,9 @@ class CoverShift:
             self._say(c, None, cg["id"], phone, "There's no recent booking to undo. Please call the office if you can't make a shift.", now)
             return "nothing_to_undo"
         self._say(c, booked["callout_id"], cg["id"], phone, "Done, you're off that shift. I'll find someone else.", now)
-        self.report_callout(booked["shift_id"], now, f"{cg['name']} replied UNDO")
+        c.execute("UPDATE callouts SET status = 'undone', summary = summary || ' Undone by the caregiver.' WHERE id = ?",
+                  (booked["callout_id"],))
+        self.report_callout(booked["shift_id"], now, f"{cg['name']} replied UNDO", reason_is_text=False)
         return "undone"
 
     def tick(self, now: datetime) -> None:
