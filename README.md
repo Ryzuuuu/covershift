@@ -8,7 +8,7 @@ CoverShift works that phone list. It ranks who can replace her, texts the best m
 
 ![The coordinator board mid-callout: two said no, one said "ok wait", two offered part of the shift, and the caregiver's phone on the right](docs/board.png)
 
-**Live demo: https://covershift-ekz1.onrender.com** (free hosting, so the first visit after a quiet spell takes about a minute to wake up). Press **Cancelled** on any visit and answer as the caregivers.
+**Live demo: https://covershift-ekz1.onrender.com** (free hosting, so the first visit after a quiet spell takes about a minute to wake up). Press **Cancelled** on any visit and answer as the caregivers. Its data lives in Postgres on [Neon](https://neon.tech), so callouts survive restarts.
 
 Every person, client and phone number in it is invented.
 
@@ -30,7 +30,7 @@ Every person, client and phone number in it is invented.
 | Reply reading, first holdout (50 unseen replies) | 90%, **1 false yes** ("ok wait") |
 | Reply reading, second holdout (50 new replies, committed before the fix) | 92% and **2 false yes** before the fix, **0 false yes** after |
 | Forged Twilio webhook | rejected with 403, checked against Twilio's published example signature |
-| Tests | 48, plus ruff and mypy, all in CI with a Docker build and start |
+| Tests | 49, run twice in CI: on SQLite and on a real Postgres. Plus ruff, mypy and a Docker build and start |
 
 **How the false yes was fixed honestly.** The first holdout showed "ok wait" read as a yes. Once I had read its misses it was no longer unseen, so I wrote a second set of 50 replies and committed it ([12ba949](https://github.com/Ryzuuuu/covershift/commit/12ba949)) before touching the parser. It caught two more of the same kind, "Ok one sec" and "okay give me 5 min". The fix makes stall words beat "ok", and answers "ok wait, what time?" instead of booking it. The baseline number in that commit is the honest one; the after number is not, because I have now seen that set too.
 
@@ -82,7 +82,7 @@ cancel ──> rank ──> send_wave ──> wait ──> handle ──┬─�
 |---|---|
 | `covershift/ranking.py` | hard rules, weighted score, top k with `heapq`, and the greedy interval cover for split shifts |
 | `covershift/parser.py` | what a reply means, and the hours in a partial offer |
-| `covershift/db.py` | schema, and `claim_shift`, the race safe booking |
+| `covershift/db.py` | schema, `claim_shift` (the race safe booking), and the few differences between SQLite and Postgres |
 | `covershift/agent.py` | the LangGraph callout agent and its texting policy |
 | `covershift/service.py` | routes cancellations, texts and clock ticks to the right callout |
 | `covershift/api.py` | HTTP API, coordinator login, Twilio webhook, health checks |
@@ -95,7 +95,7 @@ cancel ──> rank ──> send_wave ──> wait ──> handle ──┬─�
 
 **Hard rules before scores.** Skills, availability, client blocks and the hours cap are filters, not weights. A great score must never send an untrained caregiver to a client who needs a Hoyer lift. The weights (distance 0.30, reliability 0.30, hours 0.15, preference 0.15, language 0.10) are hand picked; with real data I'd fit them on past offers against "accepted and showed up".
 
-**The database decides who gets the shift.** `claim_shift` runs `BEGIN IMMEDIATE`, re-reads the shift, checks for an overlapping booking, and updates only `WHERE status = 'open'`. SQLite lets one writer through at a time, so exactly one claim succeeds. On Postgres it becomes `SELECT ... FOR UPDATE` on the shift row.
+**The database decides who gets the shift.** `claim_shift` runs `BEGIN IMMEDIATE`, re-reads the shift, checks for an overlapping booking, and updates only `WHERE status = 'open'`. SQLite lets one writer through at a time, so exactly one claim succeeds. On Postgres, which the live demo uses, it takes `SELECT ... FOR UPDATE` on the shift row instead: only that one shift is locked, so bookings for other shifts don't wait.
 
 **A graph that can wait.** A callout lives up to 30 minutes and mostly waits. The `wait` node calls LangGraph's `interrupt()`, which saves the whole state and frees the thread. Each text or clock tick resumes it with `Command(resume=event)`. On resume LangGraph re-runs the interrupted node from the start, so `wait` does nothing before `interrupt()` and every side effect lives in nodes that finish first. That is why a restart never sends a text twice.
 
@@ -110,6 +110,8 @@ cancel ──> rank ──> send_wave ──> wait ──> handle ──┬─�
 **A board built to be read at night.** One page, no framework, no outside fonts or scripts. Its inline CSS and JS are allowed by SHA-256 hash in the content security policy, computed when the server starts, so the policy never needs `unsafe-inline`. The board polls only while the tab is visible and skips re-rendering when nothing changed.
 
 ## Production
+
+**Storage.** Without settings it uses SQLite files, which is how the tests and local demo run. Set `DATABASE_URL=postgresql://...` and everything, including the agent's saved state, goes to Postgres instead. I use Neon's free plan: unlike Supabase's free plan it never pauses an idle project for good, and unlike Render's free Postgres it does not expire after 30 days.
 
 Production mode uses the real clock, real SMS through Twilio, never seeds data, and turns off the demo endpoints. It refuses to start if any setting is missing; they are all listed in `covershift/config.py`.
 
@@ -129,10 +131,10 @@ docker run -d -p 8000:8000 -v covershift-data:/data \
 | Who sees the board | password on the board and every `/api` route; `/healthz` and `/readyz` stay open for the load balancer |
 | Fake or repeated texts | Twilio signature check with a constant time compare; each `MessageSid` handled once |
 | Carrier rules | STOP, START and HELP; opted out caregivers are never ranked or texted |
-| Crashes and restarts | callout state checkpointed after every step |
+| Crashes and restarts | callout state checkpointed after every step, in Postgres when `DATABASE_URL` is set |
 | Logs | one JSON line per event with a request id, no message bodies or phone numbers |
 | Container | two stage image, non-root user, health check, data on a volume |
-| Scale | one worker per agency database. For more, Postgres with `FOR UPDATE` and `PostgresSaver`, plus a queue per callout |
+| Scale | Postgres with a connection pool and row locks. The demo runs one worker because its clock lives in the process; more workers need a shared scheduler and a queue per callout |
 
 ## What I'd build next
 
