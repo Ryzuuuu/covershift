@@ -1,0 +1,50 @@
+{"text": "ok hold on let me ask my husband", "intent": "unclear"}
+{"text": "ok wait what time again?", "intent": "question"}
+{"text": "Ok one sec", "intent": "unclear"}
+{"text": "okay give me 5 min", "intent": "unclear"}
+{"text": "yes wait no I have my kids tomorrow", "intent": "decline"}
+{"text": "ok", "intent": "accept"}
+{"text": "Okay I'll take it", "intent": "accept"}
+{"text": "ok sounds good", "intent": "accept"}
+{"text": "sure thing", "intent": "accept"}
+{"text": "Yes I'm available", "intent": "accept"}
+{"text": "yeah I can do it", "intent": "accept"}
+{"text": "yup on it", "intent": "accept"}
+{"text": "I'll be there", "intent": "accept"}
+{"text": "Si, yo voy", "intent": "accept"}
+{"text": "count me in!", "intent": "accept"}
+{"text": "no can't sorry", "intent": "decline"}
+{"text": "Not tomorrow, I'm with family", "intent": "decline"}
+{"text": "nope", "intent": "decline"}
+{"text": "I'm out of town this weekend", "intent": "decline"}
+{"text": "Sorry I already have a shift then", "intent": "decline"}
+{"text": "no puedo mañana", "intent": "decline"}
+{"text": "I have to pass on this one", "intent": "decline"}
+{"text": "unable to, sorry", "intent": "decline"}
+{"text": "I can only stay until 5", "intent": "partial", "window": [14.0, 17.0]}
+{"text": "can do 3 to 6", "intent": "partial", "window": [15.0, 18.0]}
+{"text": "only from 4", "intent": "partial", "window": [16.0, 18.0]}
+{"text": "I could cover 2-4 only", "intent": "partial", "window": [14.0, 16.0]}
+{"text": "solo hasta las 4", "intent": "partial", "window": [14.0, 16.0]}
+{"text": "yes but I need a ride", "intent": "conditional", "condition": "need a ride"}
+{"text": "I can if someone can pick me up", "intent": "conditional"}
+{"text": "Only if it's ok to bring my son", "intent": "conditional"}
+{"text": "yes as long as I get overtime", "intent": "conditional"}
+{"text": "where is the client located?", "intent": "question"}
+{"text": "What's the address?", "intent": "question"}
+{"text": "how many hours is it", "intent": "question"}
+{"text": "Is it Mr. Alvarez again?", "intent": "question"}
+{"text": "what does she need help with?", "intent": "question"}
+{"text": "maybe", "intent": "unclear"}
+{"text": "let me check my schedule", "intent": "unclear"}
+{"text": "not sure yet", "intent": "unclear"}
+{"text": "I'll let you know in a bit", "intent": "unclear"}
+{"text": "hmm", "intent": "unclear"}
+{"text": "who is this?", "intent": "question"}
+{"text": "ok let me see", "intent": "unclear"}
+{"text": "yes, wait, what day is it?", "intent": "question"}
+{"text": "ok but I might be late", "intent": "conditional"}
+{"text": "sure, if it's after 3", "intent": "partial", "window": [15.0, 18.0]}
+{"text": "I'm sick sorry", "intent": "decline"}
+{"text": "absolutely", "intent": "accept"}
+{"text": "k", "intent": "accept"}

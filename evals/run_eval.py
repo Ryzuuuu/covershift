@@ -4,7 +4,9 @@
     python -m evals.run_eval --set holdout
 
 The dev set was used while writing the rules. The holdout set was written in one
-pass afterwards and is reported separately, so the holdout number is the honest one.
+pass afterwards and is reported separately. After its misses were read, it stopped
+being unseen, so holdout2 was written and committed before the next round of rule
+changes. The newest holdout is always the honest number.
 The metric that matters most is false accepts: a reply wrongly read as "yes" books
 someone who is not coming.
 """
@@ -57,9 +59,9 @@ def show(name: str, r: dict) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--set", choices=["dev", "holdout", "all"], default="all")
+    ap.add_argument("--set", choices=["dev", "holdout", "holdout2", "all"], default="all")
     args = ap.parse_args()
-    sets = ["dev", "holdout"] if args.set == "all" else [args.set]
+    sets = ["dev", "holdout", "holdout2"] if args.set == "all" else [args.set]
     for name in sets:
         show(name, evaluate(HERE / f"replies_{name}.jsonl"))
 
