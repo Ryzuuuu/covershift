@@ -40,12 +40,18 @@ I wrote 99 dev replies, tuned the rules on them, then wrote 50 holdout replies i
 | "What does the client need help with?" | question | conditional |
 
 ### 6. A wrong yes is the expensive mistake
-Reading "unclear" when someone meant "no" costs one follow-up text. Reading "yes" when they meant "wait" sends the wrong person, or nobody, to a client. So the system leans towards asking again, every booking text ends with "Reply CANCEL if that was a mistake", and conditions ("yes but I need a ride") always go to a human rather than being booked.
+Reading "unclear" when someone meant "no" costs one follow-up text. Reading "yes" when they meant "wait" sends the wrong person, or nobody, to a client. So the system leans towards asking again, every booking text ends with "Reply UNDO if that was a mistake" (UNDO reopens the shift and searches again without that person), and conditions ("yes but I need a ride") always go to a human rather than being booked.
+
+### 7. UNDO, not CANCEL
+My first version told caregivers to reply CANCEL to take back a yes. CANCEL is one of the words US carriers and Twilio treat as an opt-out, so a caregiver who used it would have silently stopped receiving every future offer. The keyword is now UNDO, and STOP, CANCEL, END, QUIT and the rest really do opt the person out: they count as a no on the current callout and are never ranked or texted again until they send START.
+
+### 8. Fail towards a human
+Every way the agent can break ends with a coordinator, not silence. If Twilio cannot send after three tries, or any step raises, the callout is marked escalated with "please fill it by hand". A shift nobody is working on is the outcome this whole system exists to prevent.
 
 ## What I'd build next
 
 1. **An LLM for the long tail, behind the rules.** Send only replies the rules call unclear to a model with a strict JSON output schema. The model can never book: an LLM "accept" becomes a one word confirmation question. Track the false accept rate on the holdout set before and after.
-2. **Close the false yes gap.** Treat a bare "ok" followed by more words ("ok wait", "ok let me see") as unclear, and act on a CANCEL reply within ten minutes of booking by reopening the shift.
+2. **Close the false yes gap.** Treat a bare "ok" followed by more words ("ok wait", "ok let me see") as unclear, then measure on a new holdout set, because the current one has now been read.
 3. **Learn the weights** from historical offers, accepts and no-shows.
 4. **Quiet hours and fairness.** Don't text people who are asleep unless the shift is very soon, and spread offers so the same reliable caregivers don't get every 10pm text.
 5. **Real integrations.** Read schedules from the agency's records system, and keep EVV (electronic visit verification) in sync when a shift is reassigned.
