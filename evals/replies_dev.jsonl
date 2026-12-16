@@ -1,0 +1,99 @@
+{"text": "Yes", "intent": "accept"}
+{"text": "yes I can take it", "intent": "accept"}
+{"text": "Sure!", "intent": "accept"}
+{"text": "ok", "intent": "accept"}
+{"text": "Yep I'll be there", "intent": "accept"}
+{"text": "I can do it", "intent": "accept"}
+{"text": "count me in", "intent": "accept"}
+{"text": "Absolutely, sign me up", "intent": "accept"}
+{"text": "yeah i got it", "intent": "accept"}
+{"text": "I'll cover it no problem", "intent": "accept"}
+{"text": "Si puedo", "intent": "accept"}
+{"text": "claro que si", "intent": "accept"}
+{"text": "👍", "intent": "accept"}
+{"text": "Y", "intent": "accept"}
+{"text": "YES!!", "intent": "accept"}
+{"text": "Of course, happy to help Mr Alvarez", "intent": "accept"}
+{"text": "works for me", "intent": "accept"}
+{"text": "I'm in", "intent": "accept"}
+{"text": "Okay I'll take the shift", "intent": "accept"}
+{"text": "sure thing, on my way tomorrow", "intent": "accept"}
+{"text": "yup", "intent": "accept"}
+{"text": "Definitely", "intent": "accept"}
+{"text": "put me down for it", "intent": "accept"}
+{"text": "I can cover that", "intent": "accept"}
+{"text": "for sure", "intent": "accept"}
+{"text": "No", "intent": "decline"}
+{"text": "no sorry", "intent": "decline"}
+{"text": "Can't tomorrow", "intent": "decline"}
+{"text": "I can't, I'm out of town", "intent": "decline"}
+{"text": "Sorry I have plans", "intent": "decline"}
+{"text": "nope", "intent": "decline"}
+{"text": "not available", "intent": "decline"}
+{"text": "I'm sick too", "intent": "decline"}
+{"text": "No puedo lo siento", "intent": "decline"}
+{"text": "pass", "intent": "decline"}
+{"text": "not this time", "intent": "decline"}
+{"text": "I already have a shift then", "intent": "decline"}
+{"text": "busy sorry", "intent": "decline"}
+{"text": "nah", "intent": "decline"}
+{"text": "I won't be able to", "intent": "decline"}
+{"text": "Unable to work tomorrow", "intent": "decline"}
+{"text": "no thanks", "intent": "decline"}
+{"text": "Can't make it, maybe next time", "intent": "decline"}
+{"text": "I'm working another job", "intent": "decline"}
+{"text": "cannot", "intent": "decline"}
+{"text": "no gracias", "intent": "decline"}
+{"text": "Sorry I'm not able to", "intent": "decline"}
+{"text": "Don't think so", "intent": "decline"}
+{"text": "skip me this time", "intent": "decline"}
+{"text": "not tomorrow sorry", "intent": "decline"}
+{"text": "I can do 3 to 6", "intent": "partial", "window": [15, 18]}
+{"text": "only until 4", "intent": "partial", "window": [14, 16]}
+{"text": "I can come after 3pm", "intent": "partial", "window": [15, 18]}
+{"text": "can do 2-4 only", "intent": "partial", "window": [14, 16]}
+{"text": "I could do the first two hours, 2 to 4", "intent": "partial", "window": [14, 16]}
+{"text": "Can stay till 5", "intent": "partial", "window": [14, 17]}
+{"text": "available from 4", "intent": "partial", "window": [16, 18]}
+{"text": "solo hasta las 4", "intent": "partial", "window": [14, 16]}
+{"text": "I can do 4-6pm", "intent": "partial", "window": [16, 18]}
+{"text": "only 2:30 to 5", "intent": "partial", "window": [14.5, 17]}
+{"text": "can cover 3pm to 6pm", "intent": "partial", "window": [15, 18]}
+{"text": "I can do until 3:30", "intent": "partial", "window": [14, 15.5]}
+{"text": "can work after 4", "intent": "partial", "window": [16, 18]}
+{"text": "I can only do 5 to 6", "intent": "partial", "window": [17, 18]}
+{"text": "can do from 3", "intent": "partial", "window": [15, 18]}
+{"text": "yes but I need a ride", "intent": "conditional"}
+{"text": "I can if someone can pick me up", "intent": "conditional"}
+{"text": "Sure as long as it's paid overtime", "intent": "conditional"}
+{"text": "Yes can I bring my kid?", "intent": "conditional"}
+{"text": "ok but need gas money", "intent": "conditional"}
+{"text": "only if you pay overtime", "intent": "conditional"}
+{"text": "I'll do it if you cover my Sunday", "intent": "conditional"}
+{"text": "yes if it's ok to come 15 min late", "intent": "conditional"}
+{"text": "Si pero necesito transporte", "intent": "conditional"}
+{"text": "I can if I can bring my daughter", "intent": "conditional"}
+{"text": "Sure but I'll need help lifting him", "intent": "conditional"}
+{"text": "yes need a ride though", "intent": "conditional"}
+{"text": "Where is it?", "intent": "question"}
+{"text": "what's the address", "intent": "question"}
+{"text": "How long is the shift?", "intent": "question"}
+{"text": "Which client?", "intent": "question"}
+{"text": "Is it Mrs Chen?", "intent": "question"}
+{"text": "what time does it start?", "intent": "question"}
+{"text": "how much is the pay rate?", "intent": "question"}
+{"text": "Donde es?", "intent": "question"}
+{"text": "Does she have a hoyer lift?", "intent": "question"}
+{"text": "is there parking?", "intent": "question"}
+{"text": "who is the client?", "intent": "question"}
+{"text": "how many hours?", "intent": "question"}
+{"text": "maybe", "intent": "unclear"}
+{"text": "let me check", "intent": "unclear"}
+{"text": "not sure yet", "intent": "unclear"}
+{"text": "I'll let you know", "intent": "unclear"}
+{"text": "hmm", "intent": "unclear"}
+{"text": "give me a minute", "intent": "unclear"}
+{"text": "tal vez", "intent": "unclear"}
+{"text": "depends", "intent": "unclear"}
+{"text": "who is this", "intent": "unclear"}
+{"text": "idk", "intent": "unclear"}

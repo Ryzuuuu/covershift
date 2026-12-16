@@ -1,0 +1,50 @@
+{"text": "yes ma'am I can be there", "intent": "accept"}
+{"text": "Sure, I'll head over at 2", "intent": "accept"}
+{"text": "k", "intent": "accept"}
+{"text": "ya", "intent": "accept"}
+{"text": "Yes please send me the details", "intent": "accept"}
+{"text": "I'll take it!", "intent": "accept"}
+{"text": "ok sounds good", "intent": "accept"}
+{"text": "si, con gusto", "intent": "accept"}
+{"text": "Yesss I need the hours", "intent": "accept"}
+{"text": "I can go", "intent": "accept"}
+{"text": "bet", "intent": "accept"}
+{"text": "alright I'll do it", "intent": "accept"}
+{"text": "no I cant sorry", "intent": "decline"}
+{"text": "Sorry no, my car broke down", "intent": "decline"}
+{"text": "I'm already booked tomorrow", "intent": "decline"}
+{"text": "Not available, sorry!", "intent": "decline"}
+{"text": "No, I'm at my other client", "intent": "decline"}
+{"text": "can't do it", "intent": "decline"}
+{"text": "lo siento, no", "intent": "decline"}
+{"text": "Nope not tmrw", "intent": "decline"}
+{"text": "I have to pass", "intent": "decline"}
+{"text": "I'm off this weekend", "intent": "decline"}
+{"text": "Sorry family emergency", "intent": "decline"}
+{"text": "I can do 2 to 3", "intent": "partial", "window": [14, 15]}
+{"text": "Only after 5", "intent": "partial", "window": [17, 18]}
+{"text": "I could cover until 4:30", "intent": "partial", "window": [14, 16.5]}
+{"text": "can do half, 4 to 6", "intent": "partial", "window": [16, 18]}
+{"text": "available 3-6", "intent": "partial", "window": [15, 18]}
+{"text": "I can stay until 4", "intent": "partial", "window": [14, 16]}
+{"text": "desde las 3", "intent": "partial", "window": [15, 18]}
+{"text": "first 2 hours only", "intent": "partial", "window": [14, 16]}
+{"text": "Yes but I need a lift there", "intent": "conditional"}
+{"text": "I can if they pay me extra", "intent": "conditional"}
+{"text": "ok if I can bring my son", "intent": "conditional"}
+{"text": "sure if someone can drive me", "intent": "conditional"}
+{"text": "yes only if it's overtime pay", "intent": "conditional"}
+{"text": "I'll do it as long as I'm out by 6", "intent": "conditional"}
+{"text": "what's the address?", "intent": "question"}
+{"text": "Is it the same lady as last week?", "intent": "question"}
+{"text": "where in Round Rock?", "intent": "question"}
+{"text": "how long would it be?", "intent": "question"}
+{"text": "What does the client need help with?", "intent": "question"}
+{"text": "when does it end?", "intent": "question"}
+{"text": "Do they have a dog?", "intent": "question"}
+{"text": "let me ask my husband", "intent": "unclear"}
+{"text": "possibly", "intent": "unclear"}
+{"text": "I'll check and get back to you", "intent": "unclear"}
+{"text": "?", "intent": "unclear"}
+{"text": "ok wait", "intent": "unclear"}
+{"text": "might be able to", "intent": "unclear"}
