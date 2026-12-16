@@ -2,7 +2,7 @@
 
 **An agent that fills a home care shift when a caregiver cancels.**
 
-It is 10pm on a Friday. A caregiver texts that she can't make tomorrow's 2pm visit with Mr. Alvarez. Someone at the agency now has to work through a phone list in the dark, and if nobody is found, an older client goes without care.
+It is 10pm on a Friday. A caregiver texts that she can't make tomorrow's 2pm visit with Mr. Sharma. Someone at the agency now has to work through a phone list in the dark, and if nobody is found, an older client goes without care.
 
 CoverShift works that phone list. It ranks who can replace her, texts the best matches in small waves, reads their replies, books the first real yes, and hands the case to a coordinator with a ready plan when it can't finish on its own.
 
@@ -14,10 +14,10 @@ Every person, client and phone number in it is invented.
 
 1. **Ranks replacements.** Hard rules first: the right skills, free at that time, not blocked by the client, not pushed into overtime, not opted out. A weighted score then orders the rest by distance, how often they accept, hours already booked, client preference and language. Every pick comes with plain reasons a coordinator can check.
 2. **Texts in waves.** Five at a time. If they all decline, or ten minutes pass in silence, the next five.
-3. **Reads messy replies.** "yes", "Si puedo", "only until 4", "yes but I need a ride", "where is it?", "ok wait". Questions get answered, partial offers are kept with their hours, conditions go to a person, and stalling is never read as a yes.
+3. **Reads messy replies.** "yes", "only until 4", "yes but I need a ride", "where is it?", "ok wait". Questions get answered, partial offers are kept with their hours, conditions go to a person, and stalling is never read as a yes.
 4. **Books exactly one person.** The first valid yes wins inside a database transaction. Everyone else is told the shift is covered.
 5. **Respects the phone line.** STOP opts out for good, START opts back in, HELP explains, and UNDO takes back a mistaken yes within 15 minutes.
-6. **Hands over with a plan.** At the deadline, or sooner if nobody is left, a coordinator gets a summary, including a split shift when partial offers fit together ("Marcus Hill 2pm to 4pm, Joseph Okafor 4pm to 6pm").
+6. **Hands over with a plan.** At the deadline, or sooner if nobody is left, a coordinator gets a summary, including a split shift when partial offers fit together ("Farah Ali 2pm to 4pm, Joseph D'Souza 4pm to 6pm").
 
 ## Results
 
@@ -117,7 +117,7 @@ docker run -d -p 8000:8000 -v covershift-data:/data \
   -e COVERSHIFT_MODE=production \
   -e COVERSHIFT_PASSWORD='a long coordinator password' \
   -e COVERSHIFT_PUBLIC_URL=https://covershift.example.com \
-  -e COVERSHIFT_TIMEZONE=America/Chicago \
+  -e COVERSHIFT_TIMEZONE=Asia/Kolkata \
   -e TWILIO_ACCOUNT_SID=AC... -e TWILIO_AUTH_TOKEN=... -e TWILIO_FROM=+1... \
   covershift
 ```

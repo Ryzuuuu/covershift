@@ -1,4 +1,4 @@
-"""Deterministic fake agency: 30 caregivers, 10 clients, one week of shifts in Austin, TX.
+"""Deterministic fake agency: 30 caregivers, 10 clients, one week of shifts in Bengaluru.
 
 Everything here is invented. No real people or health data.
 """
@@ -14,19 +14,19 @@ from . import db
 DEMO_NOW = datetime(2027, 1, 15, 22, 0)
 WEEK_START = datetime(2027, 1, 11)
 
-FIRST = ["Ana", "Rahel", "David", "Leann", "Aundrea", "Melody", "Joseph", "Maria", "Keisha", "Tran",
-         "Luis", "Grace", "Omar", "Priya", "Sofia", "Marcus", "Elena", "Tasha", "Hector", "Jin",
-         "Nadia", "Carlos", "Brenda", "Ike", "Rosa", "Dmitri", "Fatima", "Kevin", "Lupe", "Amara"]
-LAST = ["Garcia", "M.", "K.", "C.", "B.", "G.", "Okafor", "Lopez", "Brown", "Nguyen", "Reyes", "Kim",
-        "Haddad", "Shah", "Morales", "Hill", "Petrova", "James", "Ruiz", "Park", "Aziz", "Vega", "Cole",
-        "Obi", "Diaz", "Ivanov", "Ali", "Wright", "Torres", "Mensah"]
+FIRST = ["Ananya", "Rahul", "Divya", "Lakshmi", "Arjun", "Meera", "Joseph", "Kavya", "Suresh", "Tanvi",
+         "Lokesh", "Geetha", "Imran", "Priya", "Sneha", "Manoj", "Deepa", "Tara", "Harish", "Jaya",
+         "Nandini", "Karthik", "Bhavana", "Irfan", "Revathi", "Dinesh", "Farah", "Kiran", "Lata", "Anil"]
+LAST = ["Gowda", "M.", "K.", "C.", "B.", "G.", "D'Souza", "Hegde", "Bhat", "Naik", "Reddy", "Kamath",
+        "Hussain", "Shetty", "Murthy", "Hiremath", "Pai", "Joshi", "Rao", "Prasad", "Ahmed", "Verma", "Chandra",
+        "Khan", "Das", "Iyengar", "Ali", "Kumar", "Thomas", "Menon"]
 SKILLS = ["dementia", "hoyer_lift", "diabetes", "hospice", "pediatric", "wound_care"]
-AREAS = [("North Loop", 30.318, -97.721), ("Mueller", 30.297, -97.705), ("Zilker", 30.262, -97.773),
-         ("East Cesar Chavez", 30.258, -97.727), ("Hyde Park", 30.305, -97.730), ("Round Rock", 30.508, -97.679),
-         ("Pflugerville", 30.439, -97.620), ("Westlake", 30.297, -97.802), ("South Congress", 30.246, -97.751),
-         ("Cedar Park", 30.505, -97.820)]
-CLIENTS = ["Mr. Alvarez", "Mrs. Chen", "Mr. Robinson", "Mrs. Patel", "Mr. Walsh",
-           "Mrs. Dubois", "Mr. Herrera", "Mrs. Thompson", "Mr. Nakamura", "Mrs. Okoye"]
+AREAS = [("Indiranagar", 12.978, 77.641), ("Koramangala", 12.935, 77.625), ("Jayanagar", 12.925, 77.594),
+         ("Malleshwaram", 13.004, 77.571), ("Whitefield", 12.970, 77.750), ("HSR Layout", 12.912, 77.647),
+         ("Hebbal", 13.036, 77.597), ("Basavanagudi", 12.941, 77.574), ("Electronic City", 12.845, 77.660),
+         ("Yelahanka", 13.101, 77.596)]
+CLIENTS = ["Mr. Sharma", "Mrs. Iyer", "Mr. Reddy", "Mrs. Banerjee", "Mr. Kulkarni",
+           "Mrs. Menon", "Mr. Gowda", "Mrs. Nair", "Mr. Bose", "Mrs. Rao"]
 
 
 def seed(conn) -> None:
@@ -36,7 +36,7 @@ def seed(conn) -> None:
     for i in range(30):
         base = AREAS[i % len(AREAS)]
         skills = rnd.sample(SKILLS, rnd.randint(1, 3))
-        langs = ["en"] + (["es"] if rnd.random() < 0.35 else [])
+        langs = ["en"] + (["kn"] if rnd.random() < 0.35 else [])
         conn.execute(
             "INSERT INTO caregivers (id, name, phone, lat, lon, skills, languages, reliability, max_weekly_hours) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -47,7 +47,7 @@ def seed(conn) -> None:
     for j, name in enumerate(CLIENTS):
         area = AREAS[j]
         needs = rnd.sample(SKILLS, rnd.choice([0, 1, 1, 2]))
-        language = "es" if j in (0, 6) else "en"
+        language = "kn" if j in (0, 6) else "en"
         preferred = rnd.sample(range(1, 31), 2)
         blocked = [b for b in rnd.sample(range(1, 31), 1) if b not in preferred]
         conn.execute(

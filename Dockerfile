@@ -14,6 +14,7 @@ USER covershift
 VOLUME ["/data"]
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s \
-  CMD python -c "import urllib.request,sys; sys.exit(urllib.request.urlopen('http://127.0.0.1:8000/readyz').status != 200)"
+  CMD python -c "import os,urllib.request,sys; sys.exit(urllib.request.urlopen('http://127.0.0.1:%s/readyz' % os.environ.get('PORT', '8000')).status != 200)"
 # One worker on purpose: callouts are advanced by a single in-process clock.
-CMD ["uvicorn", "covershift.api:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--proxy-headers", "--forwarded-allow-ips", "*", "--no-server-header"]
+# Hosts like Render pass the port in $PORT; exec keeps uvicorn as PID 1 so it gets stop signals.
+CMD ["sh", "-c", "exec uvicorn covershift.api:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1 --proxy-headers --forwarded-allow-ips '*' --no-server-header"]

@@ -4,7 +4,7 @@ COVERSHIFT_MODE        demo (default) or production
 COVERSHIFT_DATA        folder for the SQLite files (default ./data)
 COVERSHIFT_PASSWORD    coordinator password for the board and API (required in production)
 COVERSHIFT_AGENCY     agency name used in HELP and opt-in texts (default CoverShift)
-COVERSHIFT_TIMEZONE    agency time zone, e.g. America/Chicago (default)
+COVERSHIFT_TIMEZONE    agency time zone, e.g. Asia/Kolkata (default)
 COVERSHIFT_TICK_SECONDS  how often production checks wave timeouts (default 30)
 COVERSHIFT_PUBLIC_URL  public https base URL, used to verify Twilio signatures (required in production)
 TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM   real SMS (required in production)
@@ -33,7 +33,7 @@ class Settings:
     agency: str = "CoverShift"
     data_dir: Path = Path("data")
     password: str | None = None
-    timezone: str = "America/Chicago"
+    timezone: str = "Asia/Kolkata"
     tick_seconds: int = 30
     public_url: str | None = None
     twilio_sid: str | None = None
@@ -57,7 +57,7 @@ class Settings:
             "agency": env("COVERSHIFT_AGENCY", "CoverShift"),
             "data_dir": Path(env("COVERSHIFT_DATA", "data")),
             "password": env("COVERSHIFT_PASSWORD") or None,
-            "timezone": env("COVERSHIFT_TIMEZONE", "America/Chicago"),
+            "timezone": env("COVERSHIFT_TIMEZONE", "Asia/Kolkata"),
             "tick_seconds": int(env("COVERSHIFT_TICK_SECONDS", "30")),
             "public_url": (env("COVERSHIFT_PUBLIC_URL") or "").rstrip("/") or None,
             "twilio_sid": env("TWILIO_ACCOUNT_SID") or None,
