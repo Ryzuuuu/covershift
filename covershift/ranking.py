@@ -57,7 +57,7 @@ def rank(conn, shift_id: int, exclude: set[int] | None = None, k: int = 15) -> l
         (wk_start.isoformat(), wk_end.isoformat()))}
 
     scored: list[Candidate] = []
-    for cg in conn.execute("SELECT * FROM caregivers"):
+    for cg in conn.execute("SELECT * FROM caregivers WHERE opted_out = 0"):
         cid = cg["id"]
         if cid in exclude or cid in blocked or cid in busy:
             continue

@@ -38,7 +38,8 @@ def seed(conn) -> None:
         skills = rnd.sample(SKILLS, rnd.randint(1, 3))
         langs = ["en"] + (["es"] if rnd.random() < 0.35 else [])
         conn.execute(
-            "INSERT INTO caregivers VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO caregivers (id, name, phone, lat, lon, skills, languages, reliability, max_weekly_hours) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (i + 1, f"{FIRST[i]} {LAST[i]}", f"+1555010{i + 1:04d}",
              base[1] + rnd.uniform(-0.03, 0.03), base[2] + rnd.uniform(-0.03, 0.03),
              json.dumps(skills), json.dumps(langs), round(rnd.uniform(0.55, 0.98), 2), 40),
