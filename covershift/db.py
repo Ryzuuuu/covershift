@@ -72,7 +72,7 @@ class PgConnection:
         self._pool, self._conn = pool, pool.getconn()
 
     def execute(self, sql: str, params: tuple | list = ()) -> Any:
-        return self._conn.execute(sql.replace("?", "%s"), params)
+        return self._conn.execute(sql.replace("%", "%%").replace("?", "%s"), params)  # psycopg uses %s, so a literal % becomes %%
 
     def executescript(self, sql: str) -> None:
         self._conn.execute(sql)
